@@ -76,8 +76,10 @@ function show(name, { sky = "", tab = "" } = {}, ...children) {
   document.querySelectorAll(".burst").forEach((dot) => dot.remove());
   // Redrawing the same screen should not animate again.
   app.dataset.enter = String(screen !== name);
+  const depth = trail.length;
   screen = name;
   follow(name, tab);
+  app.dataset.way = tab || trail.length === depth ? "" : trail.length > depth ? "in" : "out";
   if (sky) document.documentElement.dataset.sky = sky; else delete document.documentElement.dataset.sky;
   app.className = name;
   app.replaceChildren(...children.flat(2).filter(Boolean));
@@ -239,9 +241,8 @@ function checklist() {
   return h("section", { id: "checklist" }, h("div", { class: "between" }, h("h2", {}, "Getting started"),
     button("Hide", () => { set({ checklist: false }); todayScreen(); })),
   h("p", {}, `${items.length - left} of ${items.length} done`),
-  list(items.map(([label, done, go]) => (done
-    ? h("div", { class: "row finished" }, h("span", { class: "badge" }, icon("check")), h("span", { class: "grow" }, label, h("span", { class: "hidden" }, ", done")))
-    : h("button", { type: "button", class: "row", onclick: go }, h("span", { class: "badge empty" }), h("span", { class: "grow" }, label), icon("next"))))));
+  h("progress", { max: String(items.length), value: String(items.length - left), "aria-hidden": "true" }),
+  list(items.filter(([, done]) => !done).map(([label, , go]) => h("button", { type: "button", class: "row", onclick: go }, h("span", { class: "badge empty" }), h("span", { class: "grow" }, label), icon("next")))));
 }
 
 /** What the button on the “next up” card says and does. */
@@ -263,9 +264,10 @@ function prioritySheet() {
 }
 
 /** Sends a line to Reminders with your shortcut, or offers the share sheet. */
-function sendRow(text) {
-  if (hasShortcut("remind")) return h("a", { class: "row quiet", href: phone.shortcut("Dawnkeep Remind", text) }, "Add to Reminders");
-  return phone.canShareText() && button("Send to Notes, Reminders or a person", () => phone.shareText(text), { class: "row quiet" });
+function sendRow(text, small = false) {
+  const kind = small ? "quiet" : "row quiet";
+  if (hasShortcut("remind")) return h("a", { class: kind, href: phone.shortcut("Dawnkeep Remind", text) }, small ? "Remind me" : "Add to Reminders");
+  return phone.canShareText() && button(small ? "Send" : "Send to Notes, Reminders or a person", () => phone.shareText(text), { class: kind });
 }
 
 const clockTime = (hhmm) => { const [a, b] = hhmm.split(":").map(Number); return new Date(2027, 0, 1, a, b).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
@@ -307,8 +309,7 @@ function todayScreen() {
 
   const priority = log.priority
     ? list(check(log.priority, log.priorityDone, (v) => { setDay({ priorityDone: v }); redraw(); }),
-      !log.priorityDone && button("Focus on it now", focusScreen, { class: "row quiet" }), !log.priorityDone && sendRow(log.priority),
-      button("Change", () => { setPriority(""); redraw(); }, { class: "row quiet" }))
+      h("div", { class: "row actions" }, !log.priorityDone && button("Focus", focusScreen, { class: "quiet" }), !log.priorityDone && sendRow(log.priority, true), button("Change", () => { setPriority(""); redraw(); }, { class: "quiet" })))
     : lineForm("Today’s priority", "The one thing that matters", "Set", (t) => { setPriority(t); redraw(); });
 
   const weekly = action
@@ -327,20 +328,23 @@ function todayScreen() {
   const sunday = [0, 1].includes(core.dayStart(now(), start()).getDay());
   const openLoops = journal.loops.filter((l) => l.state === "open").length;
 
+  const routine = h("div", { id: "routine" }, explained(HELP.routine, h("button", { type: "button", class: "card routine", onclick: routineScreen },
+      h("span", { class: "grow" }, h("strong", {}, ticked === steps.length && steps.length ? "All done" : `${minutesIn(journal.routine)} minutes, ${steps.length} things to do`),
+        h("span", { class: "sub" }, steps.filter((a) => !log.routine.includes(a.id)).map((a) => a.title).join(", ") || steps.map((a) => a.title).join(", ") || "Choose what to do each morning"),
+        h("progress", { max: String(Math.max(1, steps.length)), value: String(ticked), "aria-label": `${ticked} of ${steps.length} done` })), icon("next"))));
+
   show("today", { tab: "today" }, hero,
-    h("div", { id: "tools" }, [["Focus", "focus", focusScreen], ["Write it down", "add", jotScreen], ["Take a minute", "breathe", breakScreen], ["My iPhone", "phone", phoneScreen]].map(([t, name, go]) =>
+    h("div", { id: "tools" }, [["Focus", "focus", focusScreen], ["Write it down", "add", jotScreen], ["Take a minute", "breathe", breakScreen], ["iPhone", "phone", phoneScreen]].map(([t, name, go]) =>
       h("button", { type: "button", class: "card", onclick: go }, icon(name), h("span", {}, t)))),
     letter && list(link("A letter from you has arrived", `Written ${longDate(letter.date)}`, () => letterScreen(letter), "letter")),
-    h("div", { id: "routine" }, explained(HELP.routine, h("button", { type: "button", class: "card routine", onclick: routineScreen },
-      h("span", { class: "grow" }, h("strong", {}, ticked === steps.length && steps.length ? "All done" : `${minutesIn(journal.routine)} minutes, ${steps.length} things to do`),
-        h("span", { class: "sub" }, steps.map((a) => a.title).join(", ") || "Choose what to do each morning"),
-        h("progress", { max: String(Math.max(1, steps.length)), value: String(ticked), "aria-label": `${ticked} of ${steps.length} done` })), icon("next")))),
+    h("div", { id: "focus" }, explained(HELP.priority, priority)),
+    !evening && routine,
     checklist(),
     h("div", { id: "run" }, explained({ ...HELP.run, title: run === 1 ? "1 morning in a row" : `${run} mornings in a row` }, h("div", { class: "card" }, week))),
-    h("div", { id: "focus" }, explained(HELP.priority, priority)),
     explained(HELP.habits, list(...habits, link(habits.length ? "Edit habits" : "Add a habit", "", habitsScreen))),
     explained(HELP.goal, list(link(journal.goal.text || "Set your one-year goal", journal.goal.by ? `${core.daysUntil(journal.goal.by, now())} days left` : journal.goal.text ? "Add a date to aim for" : "", goalScreen)),
       h("p", {}, "This week’s one action"), weekly),
+    evening && routine,
     section("Reflect", list(
       link("Evening review", log.good || log.reflection ? "Written today" : "Wins, open loops and tomorrow", eveningScreen, "evening"),
       link("Weekly review", sunday && !journal.weeks[wk]?.wins ? "Good time for it" : "Look back, then choose next week’s action", weeklyScreen, "week"),
@@ -593,7 +597,7 @@ function loopsScreen() {
   show("loops", {}, back(), h("h1", {}, "Open loops"),
     h("p", {}, "Things that keep coming back to you. Write them down, then turn each one into a step or let it go."),
     lineForm("New loop", "What keeps coming to mind?", "Add", (t) => { addLoop(t); loopsScreen(); }),
-    rows.length > 0 && list(rows),
+    rows.length > 0 ? list(rows) : h("div", { class: "card empty" }, icon("loop"), h("p", {}, closed.length ? "Nothing open. Your head is clear." : "Nothing here yet. Try the thing you thought about in the shower.")),
     closed.length > 0 && section("Closed", list(closed.slice(0, 20).map((l) => h("div", { class: "row" }, h("span", { class: "grow" }, l.text, h("span", { class: "sub" }, l.state === "step" ? `Next step: ${l.step}` : "Let go")))))));
 }
 
@@ -665,8 +669,8 @@ function weeklyScreen() {
   const wk = core.weekKey(now(), start()), next = core.nextWeekKey(wk), week = () => journal.weeks[wk] ?? {};
   const days = core.recentDays(7, now(), start()).map(({ key }) => day(key)), count = (f) => days.filter(f).length;
   show("weekly", {}, back(), h("h1", {}, "Weekly review"),
-    list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)],
-      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, `${label}, last 7 days`), h("strong", {}, String(n))))),
+    section("Last 7 days", list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)],
+      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, label), h("strong", {}, String(n)))))),
     week().text && list(check(week().text, week().done, (v) => setWeek(wk, { done: v }), "This week’s one action")),
     section("What went well this week?", field(week().wins ?? "", "What went well this week?", (v) => setWeek(wk, { wins: v }), { placeholder: "Two or three wins" })),
     section("What did you learn?", field(week().learned ?? "", "What did you learn?", (v) => setWeek(wk, { learned: v }), { placeholder: "Something to do more of, or less of" })),
@@ -683,6 +687,7 @@ function habitsScreen() {
       save();
       habitsScreen();
     }),
+    !journal.habits.length && h("div", { class: "card empty" }, icon("check"), h("p", {}, "Start with one. Small enough to do on a bad day.")),
     journal.habits.length > 0 && list(journal.habits.map((x) => h("div", { class: "row" }, h("span", { class: "grow" }, x.name),
       button("Remove", () => { journal.habits = journal.habits.filter((y) => y !== x); save(); habitsScreen(); }, { "aria-label": `Remove ${x.name}` })))));
 }
@@ -695,7 +700,7 @@ function eveningScreen() {
   const did1 = daySoFar(journal, now()), { priority, priorityDone } = day(key);
   const again = () => { const y = scrollY; eveningScreen(); scrollTo(0, y); };
   show("evening", {}, back(), h("h1", {}, "Evening review"),
-    did1.length > 0 && h("p", {}, `Today: ${did1.join(", ")}.`),
+    did1.length > 0 && h("p", {}, `Today: ${did1.map((t) => t.replaceAll(" ", "\u00a0")).join(", ")}.`),
     hasShortcut("steps") && !day(key).steps && list(link("Add today’s steps", "From Health", () => shortcutScreen(SHORTCUTS.find((x) => x.id === "steps")), "steps")),
     priority && list(check(priority, priorityDone, (v) => { setDay({ priorityDone: v }, key); again(); }, "Today’s priority"),
       !priorityDone && !day(tomorrow).priority && button("Carry it over to tomorrow", () => { setDay({ priority, priorityDone: false }, tomorrow); again(); }, { class: "row quiet" })),
@@ -1023,6 +1028,7 @@ function decksScreen() {
   const { decks } = journal.learn;
   show("decks", {}, back(), h("h1", {}, "My cards"),
     h("p", {}, "Make cards for anything you’re studying. They join your daily reviews."),
+    !decks.length && h("div", { class: "card empty" }, icon("cards"), h("p", {}, "No sets yet. Name one below, then paste in your notes.")),
     decks.length > 0 && list(decks.map((d) => link(d.name, d.cards.length === 1 ? "1 card" : `${d.cards.length} cards`, () => deckScreen(d)))),
     lineForm("New set", "Name, such as Chapter 4", "Add", (name) => { const d = { id: newID(), name, cards: [] }; decks.push(d); save(); deckScreen(d); }));
 }
@@ -1139,7 +1145,7 @@ async function visionScreen() {
   const chosen = PACKS.filter((p) => journal.packs.includes(p.id)).map((p) => p.title).join(", ");
   show("vision", { tab: "vision" }, h("h1", {}, "Vision"),
     h("p", {}, "The words you hear each morning. Tap to edit."),
-    h("div", { class: "reading" }, field(journal.vision, "Your vision", (v) => { journal.vision = v; save(); }, { rows: 8 })),
+    h("div", { class: "reading" }, field(journal.vision, "Your vision", (v) => { journal.vision = v; save(); }, { rows: 3 })),
     list(link("One-year goal", journal.goal.text || "Not set yet", goalScreen, "today"), link("Hear it now", "Listen without starting your morning", () => listen(goBack, null), "sound")),
     explained(HELP.board, list(link("Open your vision board", "Photos of what you’re working towards", boardScreen))),
     explained(HELP.voice, status, record,
@@ -1175,6 +1181,7 @@ async function boardScreen() {
     h("p", {}, "Choose photos that remind you what you’re working towards. They play while you listen to your vision, and never leave this phone."),
     photos.length > 0 && h("div", { class: "board" }, photos.map((p, i) => h("button", { type: "button", class: "photo", "aria-label": p.caption || `Photo ${i + 1}`, onclick: () => edit(p, urls[i]) },
       h("img", { src: urls[i], alt: "" }), p.caption && h("span", {}, p.caption)))),
+    !photos.length && h("div", { class: "board" }, ["A person", "A place", "Something you’re making", "How you want to feel"].map((t) => h("button", { type: "button", class: "photo blank", onclick: () => file.click() }, icon("add"), h("strong", {}, t)))),
     photos.length < 12 ? main("Add photos", () => file.click()) : h("p", {}, "Your board is full. Remove a photo to add another."), file,
     photos.length > 0 && h("p", { class: "small" }, "Photos aren’t included in backups."));
 }
@@ -1200,7 +1207,8 @@ function affirmationsScreen() {
 
 // ---------- journal ----------
 
-const longDate = (key) => core.fromKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
+/** The year appears only when it isn't this one. */
+const longDate = (key) => core.fromKey(key).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", ...(core.fromKey(key).getFullYear() === now().getFullYear() ? {} : { weekday: undefined, year: "numeric" }) });
 
 function journalScreen() {
   const results = h("div", { role: "region", "aria-label": "Entries" });
@@ -1254,7 +1262,7 @@ function progressScreen(shown) {
   const actions = Object.entries(journal.weeks).filter(([, a]) => a.text).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 12);
 
   show("progress", { tab: "progress" }, h("h1", {}, "Progress"),
-    h("dl", { class: "figures" }, figure(s.run, "in a row"), figure(s.best, "best run"), figure(s.mornings, s.mornings === 1 ? "morning" : "mornings"), figure(s.minutes, "still minutes")),
+    h("dl", { class: "figures" }, figure(s.run, "in a row"), figure(s.best, "best run"), figure(s.mornings, s.mornings === 1 ? "morning" : "mornings"), figure(s.minutes, "min still")),
     h("section", {}, h("div", { class: "between" }, h("h2", {}, month.toLocaleDateString(undefined, { month: "long", year: "numeric" })),
       h("div", {}, button(icon("back"), () => move(-1), { class: "round", "aria-label": "Previous month" }),
         button(icon("next"), () => move(1), { class: "round", "aria-label": "Next month", disabled: month.getFullYear() === current.getFullYear() && month.getMonth() === current.getMonth() }))), calendar),
