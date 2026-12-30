@@ -1,6 +1,8 @@
 // All the teaching text in one place, so the tour, the guide and the question marks agree.
 
 export const HELP = {
+  next: { title: "Next up", text: ["Dawnkeep looks at the time and what you’ve already done, then suggests one thing. Your morning session comes first, then your routine, your priority, any reviews and, from 6 pm, the evening review.", "It’s only a suggestion. Everything else is on this page."] },
+  phone: { title: "Your iPhone", text: ["Some of these work straight away. Others use a small shortcut that you make once in Apple’s Shortcuts app, because Apple doesn’t let web apps do those things themselves."] },
   routine: { title: "Morning routine", text: ["A few things to do each morning, such as water, daylight, a stretch and some French. Start it for a guided run with timers, or tick things off yourself.", "It’s separate from the morning session, which is what opens your apps. Do them in either order."] },
   goal: { title: "Your one-year goal", text: ["One goal and one action a week that moves it. The weekly review is a good time to choose the next one."] },
   board: { title: "Vision board", text: ["Up to 12 of your own photos. They appear while you listen to your vision each morning."] },
@@ -40,6 +42,10 @@ export const GUIDE = [
     { title: "Your screen time", text: "Enter yesterday’s total from Settings > Screen Time to see how many lessons would have fitted, and what trading a few minutes a day adds up to." },
     { title: "My cards", text: "Make your own flashcards for any subject, or paste a set exported from Quizlet or Anki. They join your daily reviews." },
     { title: "Focus", text: "A timer for one task. It logs your minutes in Progress and keeps running if your phone locks." }]],
+  ["Your iPhone", [HELP.phone,
+    { title: "Can Siri do these?", text: "Yes. Say “Hey Siri” and the shortcut’s name, such as “Dawnkeep Timer”." },
+    { title: "What does the weather share?", text: "Your location, rounded to about 10 km, goes to Open-Meteo to fetch a forecast. They don’t get your name or anything you write. It’s off until you turn it on." },
+    { title: "What does the number on the icon mean?", text: "How many things you still have to do today. It updates when you leave Dawnkeep, so in the morning it still shows last night’s number until you open the app." }]],
   ["Your words", [HELP.board, HELP.voice, HELP.affirmations,
     { title: "Where is my journal kept?", text: "Only on this phone. Nobody else can see it, and Dawnkeep can’t recover it if you delete the app. Save a backup in Settings now and then." }]],
   ["Looking back", [HELP.run, HELP.mood,
@@ -47,8 +53,9 @@ export const GUIDE = [
 ];
 
 export const TOUR = [
-  { target: "#session", title: "Start here each morning", body: "These are your steps. Tap Begin, follow them in order, and your morning is done." },
+  { target: "#session", title: "This card shows what’s next", body: "In the morning it’s your session: tap Begin and follow the steps. After that it suggests one thing at a time." },
   { target: "#routine", title: "Your morning routine", body: "A short list of good things to do, with timers. Tap it to start or choose your own." },
+  { target: "#tools", title: "Quick tools", body: "Start a timer, write down a thought, take a breath, or connect Dawnkeep to the rest of your iPhone." },
   { target: "#run", title: "See your mornings add up", body: "Each finished morning fills a circle. Tap any question mark for a short explanation." },
   { target: "#focus", title: "Choose one thing", body: "Set a single priority for today. Habits, your one-year goal and your reviews are just below." },
   { target: '[data-tab="learn"]', title: "Learn", body: "Five-minute lessons, quick reviews, your own cards and a focus timer." },
@@ -56,6 +63,20 @@ export const TOUR = [
   { target: '[data-tab="journal"]', title: "Journal", body: "Everything you write is kept here, and you can search it." },
   { target: '[data-tab="progress"]', title: "Progress", body: "Your calendar, mood and habits over time." },
 ];
+
+/** Small shortcuts you make once. The app runs them by name, so the names must match. */
+export const SHORTCUTS = [
+  { id: "timer", name: "Dawnkeep Timer", icon: "focus", title: "Real iPhone timer", about: "Your focus timer rings even when the phone is locked", test: "1",
+    steps: ["Tap Create a shortcut below, then search for Start Timer and add it.", "Tap the number, then choose Shortcut Input. Leave the unit as minutes.", "Name it exactly: Dawnkeep Timer"], after: "A one-minute timer should start in Clock.", ready: "When you start Focus, you’ll see a button that also sets the iPhone timer." },
+  { id: "remind", name: "Dawnkeep Remind", icon: "bell", title: "Add to Reminders", about: "Send your priority or an open loop to Apple’s Reminders", test: "Test from Dawnkeep",
+    steps: ["Tap Create a shortcut below, then search for Add New Reminder and add it.", "Tap the Reminder text, then choose Shortcut Input.", "Name it exactly: Dawnkeep Remind"], after: "Open Reminders. You should see “Test from Dawnkeep”.", ready: "Look for Add to Reminders under your priority and in Open loops." },
+  { id: "steps", name: "Dawnkeep Steps", icon: "steps", title: "Steps from Health", about: "Bring today’s step count into your progress",
+    steps: ["Tap Create a shortcut below, then add Find Health Samples. Set Type to Steps and Start Date to is today.", "Add Calculate Statistics and set it to Sum.", "Add Copy to Clipboard.", "Name it exactly: Dawnkeep Steps"], after: "Allow access to Health if asked. Then come back and tap Paste my steps.", ready: "You can update your steps here, or from the evening review." },
+  { id: "wind", name: "Dawnkeep Wind Down", icon: "evening", title: "Wind down in one tap", about: "Dim the screen and silence your phone at night",
+    steps: ["Tap Create a shortcut below, then add Set Focus. Choose Sleep or Do Not Disturb, and turn it on.", "Add Set Brightness and drag it low.", "Add anything else you like, such as Set Volume.", "Name it exactly: Dawnkeep Wind Down"], after: "Your screen should dim. You can undo it in Control Centre.", ready: "You’ll find it at the end of the evening review." },
+];
+
+export const NUDGE = ["In Shortcuts, open Automation and tap +. On some newer versions of iOS, make a new shortcut first, then tap Edit and Automation.", "Choose Time of Day and pick a time, such as 9:00 pm. Repeat it daily and let it run without asking.", "Add Show Notification and type: Time for your evening review."];
 
 export const LOCK = [
   { title: "Get Foqos", steps: ["Install Foqos from the App Store. It’s free.", "Open it and allow Screen Time access."], note: "Foqos does the locking. Dawnkeep tells it when to stop.", href: "https://www.foqos.app", action: "Get Foqos" },

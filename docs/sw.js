@@ -1,6 +1,6 @@
 // Fresh files when online, the saved copy when not.
-const CACHE = "dawnkeep-6";
-const FILES = ["./", "app.js", "core.js", "ui.js", "help.js", "study.js", "lessons.js", "maths.js", "french.js", "routine.js", "scenes.js", "audio.js", "recording.js", "style.css", "manifest.webmanifest", "icon-180.png"];
+const CACHE = "dawnkeep-7";
+const FILES = ["./", "app.js", "core.js", "ui.js", "help.js", "study.js", "lessons.js", "maths.js", "french.js", "routine.js", "next.js", "phone.js", "scenes.js", "audio.js", "recording.js", "style.css", "manifest.webmanifest", "icon-180.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();

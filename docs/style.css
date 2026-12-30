@@ -3,7 +3,7 @@
   --base: #dfe8ee; --ink: #101c28; --muted: #3b4a57; --line: rgb(16 28 40 / .13);
   --card: rgb(255 255 255 / .6); --glass: rgb(255 255 255 / .42); --edge-light: rgb(255 255 255 / .95); --edge-soft: rgb(255 255 255 / .35);
   --shade: rgb(24 52 78 / .16); --field: rgb(255 255 255 / .62); --solid: #f7fafc;
-  --accent: #8c2c04; --sun: #ff9a4d; --on-sun: #1c1206; --status: rgb(38 82 116 / .72); --panel: rgb(255 255 255 / .5); --bar: rgb(244 249 252 / .88);
+  --accent: #8c2c04; --sun: #ff9a4d; --on-sun: #1c1206; --status: rgb(38 82 116 / .72); --panel: rgb(255 255 255 / .5); --bar: rgb(244 249 252 / .95);
   --ui: -apple-system, system-ui, sans-serif; --read: ui-serif, "New York", Georgia, serif;
   --edge: 18px; --r: 24px;
   color-scheme: light dark;
@@ -11,7 +11,7 @@
 @media (prefers-color-scheme: dark) {
   :root { --sky: #070d15, #10202f 40%, #26394b 74%, #5a3a2c; --base: #0b131c; --ink: #f1f5f8; --muted: #b9c5cf; --line: rgb(255 255 255 / .13);
     --card: rgb(255 255 255 / .085); --glass: rgb(120 150 180 / .2); --edge-light: rgb(255 255 255 / .42); --edge-soft: rgb(255 255 255 / .08);
-    --shade: rgb(0 0 0 / .4); --field: rgb(255 255 255 / .09); --solid: #1a2632; --accent: #ffb981; --status: rgb(7 13 21 / .72); --panel: rgb(14 27 41 / .7); --bar: rgb(22 34 47 / .9); }
+    --shade: rgb(0 0 0 / .4); --field: rgb(255 255 255 / .09); --solid: #1a2632; --accent: #ffb981; --status: rgb(7 13 21 / .72); --panel: rgb(14 27 41 / .7); --bar: rgb(22 34 47 / .95); }
 }
 /* The ritual and first run: night at the first step, daylight at the last. */
 :root[data-sky] { --sky: #060b13, #0d1a29 55%, #1c3147; --base: #0d1a29; --ink: #ffffff; --muted: #dbe3ea; --line: rgb(255 255 255 / .2); --card: rgb(255 255 255 / .1);
@@ -249,6 +249,49 @@ main.quiz h1 { font-size: 27px; letter-spacing: -.015em; margin-bottom: 8px; }
 #tabs [aria-current] { color: var(--accent); }
 #tabs button:focus-visible { border-radius: 29px; outline-offset: -3px; }
 
+/* today: weather, quick tools */
+.weather { font-weight: 600; min-height: 32px; margin: 2px 0 -8px; }
+.weather .icon { width: 20px; height: 20px; }
+#tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 6px; }
+#tools button { width: 100%; min-height: 92px; padding: 12px 4px; flex-direction: column; justify-content: center; gap: 8px; border-radius: 22px; font-size: 14px; line-height: 1.2; font-weight: 600; text-align: center; }
+#tools button:focus-visible { border-radius: 22px; }
+#tools .icon { width: 26px; height: 26px; color: var(--accent); }
+a.row { text-decoration: none; }
+button.second { align-self: stretch; justify-content: center; min-height: 52px; border-radius: 26px; font-weight: 600; background: var(--card); box-shadow: inset 0 1px 0 var(--edge-light), inset 0 0 0 1px var(--line); }
+main:is(.shortcut, .nudge) ol { font-size: 18px; }
+.walk .clock { font-size: 84px; font-weight: 600; }
+.walk h1 { text-align: center; margin-top: 24px; }
+.walk .stack { width: min(260px, 70vw); }
+.walk .stage + .small { margin-bottom: 8px; }
+
+/* opening screen: the icon, coming to life */
+#splash { position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 22px; color: #f8f1e4; background: linear-gradient(#0b1322, #26232c 45%, #7a5546); animation: leave .35s 5s forwards; }
+#splash.gone { opacity: 0; pointer-events: none; }
+#splash svg { width: 148px; height: 74px; overflow: hidden; display: block; }
+#splash strong { font-size: 30px; font-weight: 650; letter-spacing: -.02em; }
+#splash i { width: 188px; height: 7px; border-radius: 4px; background: currentColor; margin-top: -16px; }
+@keyframes leave { to { opacity: 0; visibility: hidden; } }
+
+/* homepage */
+main.landing { max-width: 1040px; gap: 72px; padding-bottom: calc(72px + env(safe-area-inset-bottom)); }
+.landing .top { display: flex; align-items: center; gap: 12px; font-size: 20px; }
+.landing .top img { width: 40px; height: 40px; border-radius: 10px; }
+.landing .top a { margin-left: auto; font-size: 16px; min-height: 44px; display: grid; place-items: center; }
+.landing h1 { font-size: clamp(46px, 8vw, 80px); line-height: 1; }
+.landing h2 { font-size: clamp(28px, 4vw, 40px); line-height: 1.1; letter-spacing: -.025em; }
+.landing .lead { font-size: 21px; line-height: 1.4; max-width: 24em; }
+.landing p { max-width: 34em; }
+.opening, .feature { display: grid; gap: 32px; align-items: center; margin: 0; }
+.opening .stack { gap: 20px; }
+.feature > div { display: grid; gap: 12px; }
+.shot { width: 100%; max-width: 300px; height: auto; justify-self: center; border-radius: 40px; box-shadow: 0 0 0 1px rgb(255 255 255 / .25), 0 30px 70px -20px rgb(0 0 0 / .7); }
+.closing { gap: 16px; }
+@media (min-width: 760px) {
+  .opening, .feature { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 64px; }
+  .feature:nth-of-type(even) > div { order: 1; }
+  .landing .main { align-self: flex-start; padding: 0 32px; }
+}
+
 /* sheets and tour */
 dialog { border: 0; padding: 0; background: none; color: var(--ink); }
 .sheet { width: 100%; max-width: 600px; margin: auto auto 0; padding: 0 10px calc(10px + env(safe-area-inset-bottom)); }
@@ -263,6 +306,9 @@ dialog { border: 0; padding: 0; background: none; color: var(--ink); }
 .tip > button:not([class]) { justify-self: center; }
 
 @media (prefers-reduced-motion: no-preference) {
+  #splash { transition: opacity .35s ease-out; }
+  #splash circle { animation: dawn 1.05s .1s cubic-bezier(.2, .8, .3, 1) backwards; }
+  @keyframes dawn { from { transform: translateY(76px); } }
   [data-enter="true"] > * { animation: enter .2s cubic-bezier(.2, .8, .3, 1); }
   @keyframes enter { from { opacity: 0; transform: translateY(8px); } }
   button, a.main, a.second { transition: transform .12s ease-out; }
@@ -285,6 +331,6 @@ dialog { border: 0; padding: 0; background: none; color: var(--ink); }
 }
 button.row:active, summary:active { background: var(--line); }
 @media (prefers-reduced-transparency: reduce) {
-  .glass, #tabs > div, .list, .card, .figures, .calendar, .dock { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--solid); }
+  .glass, #tabs > div, .list, .card, .figures, .calendar, .dock, button.second { -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--solid); }
   [data-sky]:not([data-sky="day"]) :is(.glass, .list, .card, .dock) { background: #1a2632; }
 }

@@ -1,12 +1,14 @@
 import * as core from "./core.js";
-import { h, icon, button, main, section, explained, list, link, check, select, field, lineForm, choices } from "./ui.js";
-import { HELP, GUIDE, TOUR, LOCK } from "./help.js";
+import { h, icon, button, main, section, sheet, explained, list, link, check, select, field, lineForm, choices } from "./ui.js";
+import { HELP, GUIDE, TOUR, LOCK, SHORTCUTS, NUDGE } from "./help.js";
 import { audioMode, recordedPlayer, spokenPlayer, createSound, cue, sayFrench, hasFrench } from "./audio.js";
 import { createScene, burst } from "./scenes.js";
 import { SUBJECTS } from "./lessons.js";
 import * as study from "./study.js";
 import { saveRecording, loadRecording, deleteRecording, addPhoto, loadPhotos, updatePhoto, deletePhoto, photoURL } from "./recording.js";
 import { ACTIVITIES, PRESETS, THINK, chosen, minutesIn } from "./routine.js";
+import { nextUp, isEvening, leftToday, daySoFar } from "./next.js";
+import * as phone from "./phone.js";
 
 const { QUESTIONS, PACKS, MOODS, BREATHS, SOUNDS, SCENES } = core;
 const KEY = "dawnkeep";
@@ -52,6 +54,11 @@ const day = (key = todayKey()) => journal.days[key] ?? core.emptyDay();
 const setDay = (patch, key = todayKey()) => { journal.days[key] = { ...day(key), ...patch }; save(); };
 const set = (patch) => { Object.assign(journal.settings, patch); save(); };
 
+/** Ticks a routine step you did somewhere else in the app. */
+const did = (id) => { if (journal.routine.includes(id) && !day().routine.includes(id)) markRoutine(id, true); };
+const setPriority = (text) => { setDay({ priority: text, priorityDone: false }); if (text) did("plan"); };
+const hasShortcut = (id) => journal.settings.shortcuts.includes(id);
+
 // ---------- screens ----------
 
 function say(message) { notice = message; document.getElementById("notice").textContent = message; }
@@ -92,6 +99,7 @@ const HUBS = {
   today: ["Today", () => todayScreen()], learn: ["Learn", () => learnScreen()], vision: ["Vision", () => visionScreen()], journal: ["Journal", () => journalScreen()],
   progress: ["Progress", () => progressScreen()], settings: ["Settings", () => settingsScreen()], guide: ["Guide", () => guideScreen()], routine: ["Routine", () => routineScreen()],
   evening: ["Evening review", () => eveningScreen()], weekly: ["Weekly review", () => weeklyScreen()], loops: ["Open loops", () => loopsScreen()], goal: ["Goal", () => goalScreen()],
+  phone: ["Your iPhone", () => phoneScreen()], wind: ["Wind down", () => windScreen()],
   screentime: ["Screen time", () => screenTimeScreen()], decks: ["My cards", () => decksScreen()], subject: [() => lastSubject.title, () => subjectScreen(lastSubject)],
 };
 let trail = [], guarded = false, lastSubject = null;
@@ -127,19 +135,40 @@ const backTo = (to, label) => h("nav", {}, h("button", { type: "button", class: 
 
 // ---------- first run ----------
 
-function welcome() {
-  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  if (ios && !standalone) {
-    show("setup", { sky: "night" },
-      h("h1", {}, "Put this on your Home Screen first"),
-      h("p", {}, "It then opens like an app, and iOS keeps your words safe. Anything you write in Safari stays in Safari."),
-      h("ol", {},
-        h("li", {}, "Tap the Share button. It may be behind the ••• button."),
-        h("li", {}, "Choose Add to Home Screen."),
-        h("li", {}, "Open Dawnkeep from its new icon.")),
-      button("Carry on in the browser", question));
-    return;
-  }
+const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+function welcome() { if (standalone) intro(); else landing(); }
+
+/** The website: what people see before Dawnkeep is on their Home Screen. */
+function landing() {
+  const start = () => (ios ? install() : intro());
+  const picture = (name, alt) => h("img", { class: "shot", src: `shots/${name}.jpg`, alt, width: "390", height: "844", loading: name === "today" ? "eager" : "lazy" });
+  const part = (title, text, name, alt) => h("section", { class: "feature" }, h("div", {}, h("h2", {}, title), h("p", {}, text)), picture(name, alt));
+  show("landing", { sky: "first" },
+    h("header", { class: "top" }, h("img", { src: "icon-180.png", alt: "", width: "44", height: "44" }), h("strong", {}, "Dawnkeep"), h("a", { href: "https://github.com/ak11-gitub/dawnkeep" }, "Source code")),
+    h("div", { class: "opening" },
+      h("div", { class: "stack" }, h("h1", {}, "Own the first hour."), h("p", { class: "lead" }, "A free morning app that comes before all your other apps."),
+        main(ios ? "Add it to my iPhone" : "Try it in this browser", start), !ios && h("p", { class: "small" }, "On an iPhone? Open this page in Safari there to install it.")),
+      picture("today", "The Today screen, showing the morning session and what to do next")),
+    part("Your words, then the world", "Say one good thing, hear your own vision, sit quietly, answer five questions. With the free app Foqos, your other apps stay locked until you’re done.", "ritual", "Breathing with the sun during stillness"),
+    part("Works with your iPhone", "Weather and what to take with you. A step counter that gets you out of bed. Timers, Reminders and Health through Apple’s Shortcuts.", "phone", "The Your iPhone screen, with weather, steps and shortcuts"),
+    part("Five minutes of something better", `${study.UNITS.length} short lessons in French, maths, science, English and legal studies. Questions come back just before you’d forget them.`, "learn", "The Learn screen, with six subjects"),
+    h("section", { class: "closing" }, h("h2", {}, "Free, with nothing to sign up for"),
+      h("p", {}, "No account, adverts or subscription. Your journal stays on your phone, and the code is open for anyone to check."), main(ios ? "Add it to my iPhone" : "Try it in this browser", start)));
+}
+
+function install() {
+  show("setup", { sky: "night" },
+    h("h1", {}, "Put this on your Home Screen first"),
+    h("p", {}, "It then opens like an app, and iOS keeps your words safe. Anything you write in Safari stays in Safari."),
+    h("ol", {},
+      h("li", {}, "Tap the Share button. It may be behind the ••• button."),
+      h("li", {}, "Choose Add to Home Screen."),
+      h("li", {}, "Open Dawnkeep from its new icon.")),
+    button("Carry on in the browser", question), button("Back", landing));
+}
+
+function intro() {
   show("setup", { sky: "night" },
     h("h1", {}, "Your words, before the world’s"),
     h("p", {}, "Answer five questions. Dawnkeep turns them into a short vision that you’ll hear every morning."),
@@ -185,7 +214,7 @@ function draft() {
 
 // ---------- today ----------
 
-const unlockLink = () => h("a", { class: "main", href: shortcutURL }, "Open my apps");
+const unlockLink = (kind = "main") => h("a", { class: kind, href: shortcutURL }, "Open my apps");
 
 /** What the next session contains, so nothing is a surprise. */
 function plan() {
@@ -202,6 +231,7 @@ function checklist() {
     ["Finish a lesson", Object.keys(journal.learn.done).length > 0, learnScreen],
     ["Add a habit", journal.habits.length > 0, habitsScreen],
     ["Set up the app lock", journal.settings.unlock, lockGuide],
+    ["Connect your iPhone", journal.settings.shortcuts.length > 0 || phone.weatherOn(), phoneScreen],
     ["Save a backup", Boolean(journal.lastBackup), backup],
   ];
   const left = items.filter(([, done]) => !done).length;
@@ -214,24 +244,58 @@ function checklist() {
     : h("button", { type: "button", class: "row", onclick: go }, h("span", { class: "badge empty" }), h("span", { class: "grow" }, label), icon("next"))))));
 }
 
+/** What the button on the “next up” card says and does. */
+const NEXT = {
+  routine: ["Start", () => runRoutine(chosen(journal.routine).filter((a) => !day().routine.includes(a.id)))], priority: ["Choose it", () => prioritySheet()],
+  focus: ["Start", () => focusScreen()], review: ["Review", () => practise(study.daily(journal, now()))], weekly: ["Start", () => weeklyScreen()], loops: ["Open", () => loopsScreen()],
+  evening: ["Start", () => eveningScreen()], wind: ["Wind down", () => windScreen()],
+};
+
+function prioritySheet() {
+  const box = h("dialog", { class: "sheet", "aria-label": "Today’s priority", onclose: () => box.remove(), onclick: (e) => { if (e.target === box) box.close(); } });
+  const week = journal.weeks[core.weekKey(now(), start())], pick = (t) => { setPriority(t); box.close(); todayScreen(); };
+  const ideas = [week?.text && !week.done && week.text, ...journal.loops.filter((l) => l.state === "open").map((l) => l.text)].filter(Boolean).slice(0, 4);
+  box.append(h("div", {}, h("h2", {}, "What matters most today?"), lineForm("Your one thing", "The one thing that matters", "Set", pick),
+    ideas.length > 0 && [h("p", {}, "Or pick something you’ve already written down:"), list(ideas.map((t) => h("button", { type: "button", class: "row", onclick: () => pick(t) }, h("span", { class: "grow" }, t), icon("next"))))],
+    button("Not now", () => box.close())));
+  document.body.append(box);
+  box.showModal();
+}
+
+/** Sends a line to Reminders with your shortcut, or offers the share sheet. */
+function sendRow(text) {
+  if (hasShortcut("remind")) return h("a", { class: "row quiet", href: phone.shortcut("Dawnkeep Remind", text) }, "Add to Reminders");
+  return phone.canShareText() && button("Send to Notes, Reminders or a person", () => phone.shareText(text), { class: "row quiet" });
+}
+
+const clockTime = (hhmm) => { const [a, b] = hhmm.split(":").map(Number); return new Date(2027, 0, 1, a, b).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" }); };
+
+function weatherSheet(w) {
+  sheet(`${w.now}° and ${w.sky.toLowerCase()}`, [`Between ${w.low}° and ${w.high}° today, with a ${w.rain}% chance of rain. UV index up to ${w.uv}.`, `Sunrise ${clockTime(w.sunrise)}, sunset ${clockTime(w.sunset)}.`, phone.advice(w)],
+    h("p", { class: "small" }, "Weather data by ", h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Open-Meteo.com"), " (CC BY 4.0)"));
+}
+
 function todayScreen() {
   const log = day(), wk = core.weekKey(now(), start()), action = journal.weeks[wk]?.text ? journal.weeks[wk] : null;
   const run = core.streak(journal.days, now(), start(), journal.settings.rest);
   const redraw = () => { const y = scrollY; todayScreen(); scrollTo(0, y); };
 
-  const hero = h("header", { class: log.done ? "hero risen" : "hero" },
+  const evening = isEvening(now(), start()), next = nextUp(journal, now()), w = phone.weather(), [label, open] = NEXT[next.id] ?? [];
+  const hero = h("header", { class: log.done || evening ? "hero risen" : "hero" },
     h("div", { class: "between" },
-      h("p", {}, now().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })),
+      h("div", {}, h("p", {}, now().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })),
+        w && h("button", { type: "button", class: "weather", onclick: () => weatherSheet(w) }, icon("weather"), h("span", {}, `${w.now}°, ${evening ? w.sky.toLowerCase() : `up to ${w.high}°`}`))),
       h("div", { class: "tools" },
         button(icon("help"), guideScreen, { "aria-label": "How Dawnkeep works", class: "round glass" }),
         button(icon("settings"), settingsScreen, { "aria-label": "Settings", class: "round glass" }))),
-    h("h1", {}, log.done ? "The day is yours." : "Your words first."),
+    h("h1", {}, evening ? "Let the day go." : log.done ? "The day is yours." : "Your words first."),
     h("div", { class: "sun", "aria-hidden": "true" }),
     h("div", { class: "panel glass", id: "session" },
-      log.done
-        ? [h("p", {}, log.gratitude ? `Grateful for: ${log.gratitude}` : "This morning is done."), journal.settings.unlock && unlockLink(),
-          h("p", { class: "small" }, "Come back tonight for a short review.")]
-        : [plan(), main("Begin", beginRitual)]));
+      next.id === "session"
+        ? [plan(), main("Begin", beginRitual), w && h("p", { class: "small" }, phone.advice(w))]
+        : [h("div", { class: "between" }, h("div", {}, h("h2", {}, next.title), h("p", {}, next.detail)),
+          button(icon("help"), () => sheet(HELP.next.title, HELP.next.text), { class: "round", "aria-label": "What is Next up?" })), open && main(label, open),
+        log.done && !evening && journal.settings.unlock && unlockLink("second"), !log.done && button("Do the morning session", beginRitual)]));
 
   const week = h("ol", { class: "week" }, core.recentDays(7, now(), start()).map(({ date, key }) => {
     const done = journal.days[key]?.done;
@@ -242,12 +306,14 @@ function todayScreen() {
   }));
 
   const priority = log.priority
-    ? list(check(log.priority, log.priorityDone, (v) => setDay({ priorityDone: v })),
-      button("Change", () => { setDay({ priority: "", priorityDone: false }); redraw(); }, { class: "row quiet" }))
-    : lineForm("Today’s priority", "The one thing that matters", "Set", (t) => { setDay({ priority: t }); redraw(); });
+    ? list(check(log.priority, log.priorityDone, (v) => { setDay({ priorityDone: v }); redraw(); }),
+      !log.priorityDone && button("Focus on it now", focusScreen, { class: "row quiet" }), !log.priorityDone && sendRow(log.priority),
+      button("Change", () => { setPriority(""); redraw(); }, { class: "row quiet" }))
+    : lineForm("Today’s priority", "The one thing that matters", "Set", (t) => { setPriority(t); redraw(); });
 
   const weekly = action
     ? list(check(action.text, action.done, (v) => { action.done = v; save(); }),
+      !action.done && !log.priority && button("Make it today’s priority", () => { setPriority(action.text); redraw(); }, { class: "row quiet" }),
       button("Change", () => { setWeek(wk, { text: "", done: false }); redraw(); }, { class: "row quiet" }))
     : lineForm("This week’s one action", "A step towards your year", "Set", (t) => { setWeek(wk, { text: t, done: false }); redraw(); });
 
@@ -262,6 +328,8 @@ function todayScreen() {
   const openLoops = journal.loops.filter((l) => l.state === "open").length;
 
   show("today", { tab: "today" }, hero,
+    h("div", { id: "tools" }, [["Focus", "focus", focusScreen], ["Write it down", "add", jotScreen], ["Take a minute", "breathe", breakScreen], ["My iPhone", "phone", phoneScreen]].map(([t, name, go]) =>
+      h("button", { type: "button", class: "card", onclick: go }, icon(name), h("span", {}, t)))),
     letter && list(link("A letter from you has arrived", `Written ${longDate(letter.date)}`, () => letterScreen(letter), "letter")),
     h("div", { id: "routine" }, explained(HELP.routine, h("button", { type: "button", class: "card routine", onclick: routineScreen },
       h("span", { class: "grow" }, h("strong", {}, ticked === steps.length && steps.length ? "All done" : `${minutesIn(journal.routine)} minutes, ${steps.length} things to do`),
@@ -279,10 +347,22 @@ function todayScreen() {
       link("Open loops", openLoops ? `${openLoops} on your mind` : "Get things out of your head", loopsScreen, "loop"),
       link("Think it through", "Five questions for a hard decision", () => thinkScreen(), "think"),
       link("Letter to future you", "Opens on a day you choose", lettersScreen, "letter"))),
-    section("Any time", list(
-      link("Focus", log.focus ? `${study.hours(log.focus)} today` : "A timer for one task", focusScreen, "focus"),
-      link("Take a minute", "A short breathing break", breakScreen, "breathe"),
-      stale && link("Save a backup", "Your journal only exists on this phone", backup, "save"))));
+    stale && list(link("Save a backup", "Your journal only exists on this phone", backup, "save")));
+  // Quietly brings the forecast up to date, unless you're in the middle of something.
+  phone.weatherRefresh().then((fresh) => { if (fresh && screen === "today" && !document.querySelector("dialog") && !/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName)) redraw(); });
+}
+
+/** One place to put a thought down, wherever it belongs. */
+function jotScreen() {
+  let text = "";
+  const clean = () => text.trim().replace(/\s*\n\s*/g, " "), buttons = [];
+  const act = (label, go, kind) => { const b = button(label, () => go(clean()), { class: kind, disabled: true }); buttons.push(b); return b; };
+  show("jot", {}, back(), h("h1", {}, "Write it down"), h("p", {}, "Get it out of your head, then choose where it goes."),
+    field("", "What’s on your mind?", (v) => { text = v; buttons.forEach((b) => { b.disabled = !v.trim(); }); }, { rows: 3, placeholder: "Type or speak" }),
+    act("Keep it in open loops", (t) => { addLoop(t); say("Saved to open loops."); goBack(); }, "main"),
+    act("Make it today’s priority", (t) => { setPriority(t); say("That’s today’s priority."); goBack(); }, "second"),
+    hasShortcut("remind") ? act("Add to Reminders", (t) => { location.href = phone.shortcut("Dawnkeep Remind", t); }, "second")
+      : phone.canShareText() && act("Send to Notes, Reminders or a person", (t) => phone.shareText(t), "second"));
 }
 
 // ---------- learning the app ----------
@@ -385,6 +465,7 @@ function runRoutine(queue) {
     burst(app.querySelector(".orb"));
   };
   const open = {
+    steps: () => walkSteps({ goal: now1.steps, next: () => finishOne(true), quit: routineScreen }),
     breathe: () => sit({ minutes: 2, breath: "long", next: (spent) => { setDay({ seconds: day().seconds + spent }); finishOne(true); } }),
     french: () => quiz({ ids: study.dailyFor(journal, now(), "french", 8), quit: routineScreen, next: () => finishOne(true) }),
   }[now1.go];
@@ -414,10 +495,92 @@ function runRoutine(queue) {
     h("p", { class: "small" }, rest.length ? `${rest.length} more after this` : "Last one"),
     h("h1", {}, now1.title),
     h("ul", { class: "how" }, now1.how.map((t) => h("li", {}, t))),
+    ["walk", "light"].includes(now1.id) && phone.weather() && h("p", {}, `${phone.weather().now}° and ${phone.weather().sky.toLowerCase()}. ${phone.advice(phone.weather())}`),
+    now1.link === "parks" && h("a", { class: "second", href: phone.parks, target: "_blank", rel: "noopener" }, "Find a park in Maps"),
+    now1.link === "message" && h("a", { class: "second", href: phone.message("I just wanted to say thank you for ") }, "Write a message"),
     typed, !open && !typed && begin, timed,
     open ? main("Start", open) : main("Done, next", () => finishOne(true)),
     h("div", { class: "between" }, button("Skip", () => finishOne(false)), button("Stop here", routineScreen)));
   cleanup = stopTimer;
+}
+
+/** Counts real steps with the phone's motion sensor. There is always a way past it. */
+function walkSteps({ goal, next, quit }) {
+  let stop = null, left = false;
+  const count = h("p", { class: "clock", role: "status" }, "0"), bar = h("progress", { max: String(goal), value: "0", "aria-label": "Steps" });
+  const help = h("p", { class: "small", role: "status" }, "Hold your phone and walk. The count starts after a few steps.");
+  show("ritual sit walk", { sky: "first" }, h("h1", {}, `Walk ${goal} steps`), h("div", { class: "stage" }, h("div", { class: "stack" }, count, bar)), help,
+    button("I’ve done it", next, { class: "second" }), button("Stop", quit));
+  cleanup = () => { left = true; stop?.(); };
+  phone.countSteps((n) => {
+    if (left) return;
+    count.textContent = String(Math.min(n, goal));
+    bar.value = Math.min(n, goal);
+    if (n < goal) return;
+    if (journal.settings.effects) cue("done");
+    next();
+  }).then((s) => { if (left) s(); else stop = s; }, (e) => {
+    help.textContent = e.message === "denied" ? "Dawnkeep wasn’t allowed to use motion. Walk anyway, then tap “I’ve done it”." : "This device can’t count steps. Walk anyway, then tap “I’ve done it”.";
+  });
+}
+
+// ---------- your iPhone ----------
+
+function phoneScreen() {
+  const s = journal.settings, redraw = () => { const y = scrollY; phoneScreen(); scrollTo(0, y); };
+  const turnOn = async (work, failed) => { try { await work(); } catch { say(failed); } if (screen === "phone") redraw(); };
+  const w = phone.weather();
+  show("phone", {}, back(), h("h1", {}, "Your iPhone"), h("p", {}, "Connect Dawnkeep to the rest of your phone. Everything here is optional."),
+    section("Works straight away", list(
+      check("Weather on Today", phone.weatherOn(), (on) => { if (on) turnOn(phone.weatherStart, "The weather couldn’t be loaded. Allow location when asked, and check you’re online."); else { phone.weatherOff(); redraw(); } },
+        w ? `${w.now}° and ${w.sky.toLowerCase()}. ${phone.advice(w)}` : "What it’s like out, and what to take", true),
+      phone.canBadge() && check("Number on the icon", s.badge, (on) => {
+        if (!on) { set({ badge: false }); phone.badge(0); return; }
+        turnOn(async () => { if (!await phone.badgeStart()) throw new Error("denied"); set({ badge: true }); phone.badge(leftToday(journal, now())); }, "iPhone needs notifications allowed to show the number. Dawnkeep won’t send any.");
+      }, "How many things are left today", true),
+      link("Get up and walk", "Counts 30 steps, to get you out of bed", () => walkSteps({ goal: 30, next: () => { did("up"); say("Good. You’re up."); goBack(); }, quit: goBack }), "steps")),
+    h("p", { class: "small" }, "Weather sends your location, rounded to about 10 km, to ", h("a", { href: "https://open-meteo.com/", target: "_blank", rel: "noopener" }, "Open-Meteo"), ". Your journal is never sent anywhere.")),
+    explained({ title: "With a shortcut", text: HELP.phone.text }, h("p", {}, "Each takes a minute or two to make, once."), list(
+      link("Lock apps until you’re done", s.unlock ? "Ready" : "Uses the free app Foqos", lockGuide, "lock"),
+      SHORTCUTS.map((x) => link(x.title, hasShortcut(x.id) ? "Ready" : x.about, () => shortcutScreen(x), x.icon)),
+      link("An evening nudge", "A notification when it’s time to review your day", nudgeScreen, "evening"))),
+    h("p", { class: "small" }, "Apple doesn’t let web apps read Screen Time, set alarms or lock apps directly. That’s why these go through Shortcuts."));
+}
+
+function shortcutScreen(x) {
+  const ready = hasShortcut(x.id), steps = x.id === "steps";
+  const finishSetup = () => { if (!ready) set({ shortcuts: [...journal.settings.shortcuts, x.id] }); };
+  const saveSteps = (n) => { setDay({ steps: n }); finishSetup(); say(`${n.toLocaleString()} steps saved for today.`); goBack(); };
+  const copy = async () => { try { await navigator.clipboard.writeText(x.name); say("Name copied."); } catch { say(`The name is ${x.name}.`); } };
+  const paste = async () => {
+    let n = 0;
+    try { n = phone.readSteps(await navigator.clipboard.readText()); } catch { /* not allowed, or empty */ }
+    if (n) saveSteps(n); else say("There’s no step count to paste. Run the shortcut first, then tap Paste when iPhone asks.");
+  };
+  const run = h("a", { class: "second", href: phone.shortcut(x.name, x.test) }, steps ? "Get today’s steps" : ready ? "Run it" : "Test it");
+  const setup = [h("div", { class: "card" }, h("ol", {}, x.steps.map((t) => h("li", {}, t)))),
+    h("a", { class: "second", href: "shortcuts://create-shortcut" }, "Create a shortcut"), button("Copy the name", copy)];
+  show("shortcut", {}, back(), h("h1", {}, x.title), h("p", {}, ready ? x.ready : `${x.about}.`),
+    !ready && setup, section(ready ? "" : "Then try it", run, !ready && h("p", {}, x.after),
+      steps ? [main("Paste my steps", paste), lineForm("Or type your steps", "Or type them, such as 5400", "Save", (t) => { const n = phone.readSteps(t); if (n) saveSteps(n); else say("Enter a whole number of steps."); })]
+        : !ready && main("It worked", () => { finishSetup(); say(`${x.title} is ready. ${x.ready}`); phoneScreen(); })),
+    !ready && h("p", { class: "small" }, "“Shortcut could not be found” means the name doesn’t match. Check the capitals and spaces."),
+    ready && button("Stop using this", () => { set({ shortcuts: journal.settings.shortcuts.filter((id) => id !== x.id) }); shortcutScreen(x); }));
+}
+
+function nudgeScreen() {
+  show("nudge", {}, back(), h("h1", {}, "An evening nudge"), h("p", {}, "Your iPhone reminds you at the same time each night. Dawnkeep can’t send notifications without a server, so Shortcuts does it."),
+    h("div", { class: "card" }, h("ol", {}, NUDGE.map((t) => h("li", {}, t)))), h("a", { class: "second", href: "shortcuts://" }, "Open Shortcuts"), main("Done", goBack));
+}
+
+/** The last thing in the evening. */
+function windScreen() {
+  const first = day(core.nextKey(now(), start())).priority;
+  show("wind", {}, back(), h("h1", {}, "Wind down"), h("p", {}, first ? `Tomorrow starts with: ${first}` : "Nothing else needs you tonight."),
+    list(link("Slow your breathing", "3 minutes, breathing out for longer", () => sit({ minutes: 3, breath: "long", next: (spent) => { setDay({ seconds: day().seconds + spent }); windScreen(); } }), "breathe"),
+      link("Hear your vision", "End the day with your own words", () => listen(goBack, null), "vision"),
+      !first && link("Choose tomorrow’s priority", "So you can stop thinking about it", eveningScreen, "today")),
+    hasShortcut("wind") ? h("a", { class: "main", href: phone.shortcut("Dawnkeep Wind Down") }, "Dim and silence my phone") : list(link("Dim and silence my phone", "Set up a one-tap shortcut", () => shortcutScreen(SHORTCUTS.find((x) => x.id === "wind")), "phone")));
 }
 
 // ---------- loops, thinking, letters, weekly review ----------
@@ -441,11 +604,11 @@ function loopScreen(loop, from) {
     section("Turn it into a step", h("p", {}, "What’s the smallest thing that would move this along?"),
       choices("Make it the priority for", [["today", "Today"], ["tomorrow", "Tomorrow"], ["none", "Neither"]], when, (v) => { when = v; }),
       lineForm("Next step", "Email Sam to ask", "Save", (step) => {
-        if (when !== "none") setDay({ priority: step, priorityDone: false }, when === "today" ? todayKey() : core.nextKey(now(), start()));
+        if (when === "today") setPriority(step); else if (when === "tomorrow") setDay({ priority: step, priorityDone: false }, core.nextKey(now(), start()));
         close({ state: "step", step });
       })),
     section("Or let it go", h("p", {}, "If it isn’t yours to fix, or doesn’t matter any more, you can put it down."), button("Let it go", () => close({ state: "gone" }), { class: "second" })),
-    button("Think it through first", () => thinkScreen(loop.text)));
+    list(sendRow(loop.text), button("Think it through first", () => thinkScreen(loop.text), { class: "row quiet" })));
 }
 
 function thinkScreen(topic = "") {
@@ -466,7 +629,7 @@ function thinkScreen(topic = "") {
     save();
     show("think", {}, back(), h("h1", {}, "Your next step"), h("div", { class: "card" }, h("p", { class: "back" }, step)),
       h("p", {}, "The whole thing is saved in your journal."),
-      main("Make it today’s priority", () => { setDay({ priority: step, priorityDone: false }); todayScreen(); }), button("Just save it", goBack));
+      main("Make it today’s priority", () => { setPriority(step); todayScreen(); }), button("Just save it", goBack));
   };
   ask();
 }
@@ -502,7 +665,8 @@ function weeklyScreen() {
   const wk = core.weekKey(now(), start()), next = core.nextWeekKey(wk), week = () => journal.weeks[wk] ?? {};
   const days = core.recentDays(7, now(), start()).map(({ key }) => day(key)), count = (f) => days.filter(f).length;
   show("weekly", {}, back(), h("h1", {}, "Weekly review"),
-    list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)]].map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, `${label}, last 7 days`), h("strong", {}, String(n))))),
+    list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)],
+      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, `${label}, last 7 days`), h("strong", {}, String(n))))),
     week().text && list(check(week().text, week().done, (v) => setWeek(wk, { done: v }), "This week’s one action")),
     section("What went well this week?", field(week().wins ?? "", "What went well this week?", (v) => setWeek(wk, { wins: v }), { placeholder: "Two or three wins" })),
     section("What did you learn?", field(week().learned ?? "", "What did you learn?", (v) => setWeek(wk, { learned: v }), { placeholder: "Something to do more of, or less of" })),
@@ -528,14 +692,20 @@ const moodPicker = (key = todayKey(), legend = "How are you?") => choices(legend
 function eveningScreen() {
   const key = todayKey(), tomorrow = core.nextKey(now(), start());
   const rows = openLoopRows(eveningScreen);
+  const did1 = daySoFar(journal, now()), { priority, priorityDone } = day(key);
+  const again = () => { const y = scrollY; eveningScreen(); scrollTo(0, y); };
   show("evening", {}, back(), h("h1", {}, "Evening review"),
+    did1.length > 0 && h("p", {}, `Today: ${did1.join(", ")}.`),
+    hasShortcut("steps") && !day(key).steps && list(link("Add today’s steps", "From Health", () => shortcutScreen(SHORTCUTS.find((x) => x.id === "steps")), "steps")),
+    priority && list(check(priority, priorityDone, (v) => { setDay({ priorityDone: v }, key); again(); }, "Today’s priority"),
+      !priorityDone && !day(tomorrow).priority && button("Carry it over to tomorrow", () => { setDay({ priority, priorityDone: false }, tomorrow); again(); }, { class: "row quiet" })),
     moodPicker(key, "How was today?"),
     section("What went well?", field(day(key).good, "What went well?", (v) => setDay({ good: v }, key), { placeholder: "Three small things is plenty" })),
     section("What stayed with you?", field(day(key).reflection, "What stayed with you?", (v) => setDay({ reflection: v }, key), { placeholder: "Anything you want to remember or put down" })),
     section("Still on your mind?", h("p", {}, "Write it down so you don’t take it to bed. Tap one to give it a next step or let it go."),
       rows.length > 0 && list(rows), lineForm("Open loop", "Something unfinished", "Add", (t) => { const y = scrollY; addLoop(t); eveningScreen(); scrollTo(0, y); })),
     section("Tomorrow’s priority", field(day(tomorrow).priority, "Tomorrow’s priority", (v) => setDay({ priority: v.replace(/\n/g, " ") }, tomorrow), { rows: 1, placeholder: "It’ll be waiting in the morning" })),
-    list(link("Hear your vision", "A calm way to end the day", () => listen(goBack, null), "vision")),
+    list(link("Hear your vision", "A calm way to end the day", () => listen(goBack, null), "vision"), link("Wind down", "Slow breathing, then put your phone away", windScreen, "breathe")),
     main("Done", goBack));
 }
 
@@ -591,6 +761,7 @@ async function listen(done, head) {
   });
   const slides = slideshow(photos);
   show("ritual", { sky: SKIES.vision }, head, h("h1", { class: "hidden" }, "Your vision"), slides.el, text, h("div", { class: "dock" }, bar, help, control, skip, leave()));
+  if ("mediaSession" in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: "Your vision", artist: "Dawnkeep", artwork: [{ src: "icon-512.png", sizes: "512x512", type: "image/png" }] });
   cleanup = () => { player.stop(); slides.stop(); };
 }
 
@@ -666,6 +837,7 @@ function finish(seconds) {
     priority && h("p", {}, `First thing: ${priority}`),
     h("p", {}, unlock ? "Tap below to take the lock off." : "See you tomorrow."),
     unlock && unlockLink(),
+    priority && !day().priorityDone && list(link("Focus on it now", "Start a timer", focusScreen, "focus")),
     chosen(journal.routine).some((a) => !day().routine.includes(a.id)) && list(link("Morning routine", "Still a few things to do", routineScreen, "routine")),
     unlock ? button("Back to today", todayScreen) : main("Finish", todayScreen));
   burst(app.querySelector(".orb"));
@@ -677,7 +849,7 @@ function breakScreen() {
     choices("How long?", [1, 3, 5, 10].map((m) => [m, `${m} min`]), minutes, (v) => { minutes = v; }),
     breathPicker(),
     list(soundSelect(), select("Animation", journal.settings.scene, SCENES, (v) => set({ scene: v }))),
-    main("Start", () => sit({ minutes, next: (spent) => { setDay({ seconds: day().seconds + spent }); goBack(); } })));
+    main("Start", () => sit({ minutes, next: (spent) => { setDay({ seconds: day().seconds + spent }); did("breathe"); goBack(); } })));
 }
 
 const breathPicker = () => h("fieldset", {}, h("legend", {}, "Breathing"), h("div", { class: "list" }, BREATHS.map((b) =>
@@ -773,7 +945,7 @@ function resultScreen({ right, total }, unit) {
 }
 
 const practise = (ids, unit) => quiz({ ids, quit: goBack, next: (score) => {
-  if (unit) { journal.learn.done[unit.id] = todayKey(); save(); }
+  if (unit) { journal.learn.done[unit.id] = todayKey(); save(); if (unit.words) did("french"); }
   resultScreen(score, unit);
 } });
 
@@ -887,7 +1059,7 @@ function focusScreen() {
     h("p", {}, "Choose one task and start the timer. Put your phone out of reach if you can."),
     section("What are you working on?", field(task, "Your task", (v) => { task = v; }, { rows: 1, placeholder: "One task" })),
     choices("How long?", [15, 25, 45, 60].map((m) => [m, `${m} min`]), minutes, (v) => { minutes = v; }),
-    list(soundSelect()),
+    list(soundSelect(), !hasShortcut("timer") && link("Ring when my phone is locked", "Set up a real iPhone timer", () => shortcutScreen(SHORTCUTS[0]), "bell")),
     main("Start", () => focusTimer(minutes, task.trim())));
 }
 
@@ -895,6 +1067,7 @@ function focusScreen() {
 function focusTimer(minutes, task) {
   const total = minutes * 60000, end = Date.now() + total, sound = createSound(journal.settings.sound);
   const ring = h("div", { class: "ring" }), clock = h("p", { class: "clock", role: "timer" });
+  const phoneTimer = h("a", { class: "second" }, "Ring on my iPhone too");
   ring.append(clock);
   let wake = null, over = false;
   const log = () => { const spent = Math.min(minutes, Math.floor((total - Math.max(0, end - Date.now())) / 60000)); if (spent > 0) setDay({ focus: day().focus + spent }); return spent; };
@@ -902,17 +1075,21 @@ function focusTimer(minutes, task) {
     const left = Math.max(0, end - Date.now()), s = Math.ceil(left / 1000);
     clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     ring.style.setProperty("--done", String(1 - left / total));
+    phoneTimer.href = phone.shortcut("Dawnkeep Timer", String(Math.max(1, Math.round(left / 60000))));
     if (left > 0) return;
     sound.bell();
     log();
+    const ours = task && task === day().priority && !day().priorityDone;
     show("result", { sky: "day" }, h("div", { class: "orb rise", "aria-hidden": "true" }), h("h1", {}, `${minutes} minutes of focus`),
-      h("p", {}, "Take five minutes away from a screen before the next one."), main("Done", goBack), button("Take a minute to breathe", breakScreen));
+      ours ? [h("p", {}, `Did you finish “${task}”?`), main("Yes, it’s done", () => { setDay({ priorityDone: true }); say("Priority done."); todayScreen(); }), button("Not yet", goBack, { class: "second" })]
+        : [h("p", {}, "Take five minutes away from a screen before the next one."), main("Done", goBack)], button("Take a minute to breathe", breakScreen));
     burst(app.querySelector(".orb"));
   };
   const awake = async () => { try { const l = await navigator.wakeLock?.request("screen"); if (over) l?.release(); else wake = l; } catch { /* not supported */ } };
   const visible = () => { if (!document.hidden) { awake(); sound.resume(); draw(); } };
   show("ritual sit", { sky: "first" }, h("h1", { class: "hidden" }, "Focus"), task && h("p", { class: "cue" }, task), h("div", { class: "stage" }, ring),
-    h("p", { class: "small" }, "The timer keeps going if you lock your phone, but the bell only rings with Dawnkeep open."),
+    h("p", { class: "small" }, hasShortcut("timer") ? "Tap below and Clock will ring even when your phone is locked." : "The timer keeps going if you lock your phone, but the bell only rings with Dawnkeep open."),
+    hasShortcut("timer") && phoneTimer,
     button("End now", () => { const spent = log(); say(spent ? `${spent} min of focus saved.` : "Stopped before the first minute, so nothing was saved."); goBack(); }));
   const timer = setInterval(draw, 500);
   document.addEventListener("visibilitychange", visible);
@@ -1097,14 +1274,16 @@ function progressScreen(shown) {
 function learningProgress() {
   const days = core.recentDays(30, now(), start()).map(({ key }) => day(key)), sum = (name) => days.reduce((n, d) => n + d[name], 0);
   const answered = sum("answered"), focus = sum("focus"), screens = days.filter((d) => d.screen).map((d) => d.screen);
-  if (!answered && !focus && !screens.length) return null;
+  const walked = days.filter((d) => d.steps).map((d) => d.steps);
+  if (!answered && !focus && !screens.length && !walked.length) return null;
   const secure = study.UNITS.filter((u) => study.strength(journal, u) >= 1).length;
   const row = (label, value, open) => h("button", { type: "button", class: "row", onclick: open }, h("span", { class: "grow" }, label), h("span", {}, value), icon("next"));
   return explained(HELP.learned, list(
     answered > 0 && row("Questions answered", `${answered}, ${Math.round(sum("correct") / answered * 100)}% right`, learnScreen),
     row("Lessons finished", `${Object.keys(journal.learn.done).length} of ${study.UNITS.length}`, learnScreen), row("Lessons that have stuck", String(secure), learnScreen),
     focus > 0 && row("Focus time", study.hours(focus), focusScreen),
-    screens.length > 0 && row("Average screen time", study.hours(Math.round(screens.reduce((a, b) => a + b, 0) / screens.length)), screenTimeScreen)));
+    screens.length > 0 && row("Average screen time", study.hours(Math.round(screens.reduce((a, b) => a + b, 0) / screens.length)), screenTimeScreen),
+    walked.length > 0 && row("Average steps", Math.round(walked.reduce((a, b) => a + b, 0) / walked.length).toLocaleString(), () => shortcutScreen(SHORTCUTS.find((x) => x.id === "steps")))));
 }
 
 // ---------- settings ----------
@@ -1133,7 +1312,7 @@ function settingsScreen() {
   } });
   show("settings", {}, back(), h("h1", {}, "Settings"),
     list(link("How Dawnkeep works", "The tour, and a short guide to every part", guideScreen, "help"),
-      link("Morning routine", "Choose what you do each day", editRoutine, "routine"), link("One-year goal", "", goalScreen, "today")),
+      link("Your iPhone", "Weather, steps, timers, Reminders and the app lock", phoneScreen, "phone"), link("Morning routine", "Choose what you do each day", editRoutine, "routine"), link("One-year goal", "", goalScreen, "today")),
     section("Morning", list(
       h("label", { class: "row" }, h("span", { class: "grow" }, "New day starts at"), time),
       stepRow("gratitude", "Gratitude"), stepRow("vision", "Hear my vision"), stepRow("still", "Stillness"), stepRow("learn", "Quick questions"),
@@ -1151,7 +1330,7 @@ function settingsScreen() {
     section("App lock", list(
       link("Set up the lock", "Uses the free app Foqos and Shortcuts", lockGuide),
       check("Show “Open my apps” when I finish", s.unlock, (v) => set({ unlock: v }), "", true))),
-    section("Your data", h("p", {}, "Everything stays on this phone, so deleting the app deletes your journal. Backups don’t include your voice recording."),
+    section("Your data", h("p", {}, "Your journal stays on this phone, so deleting the app deletes your journal. Backups don’t include your voice recording."),
       list(link("Save a backup", journal.lastBackup ? `Last saved ${longDate(journal.lastBackup)}` : "Never saved", backup),
         link("Export as text", "A copy you can read or print", () => shareFile("dawnkeep-journal.txt", core.toText(journal, now()), "text/plain")),
         link("Restore a backup", "", () => file.click())), file));
@@ -1203,11 +1382,21 @@ function lockGuide() {
 
 const home = () => { if (journal.onboarded) { todayScreen(); firstTour(); } else welcome(); };
 document.addEventListener("visibilitychange", () => {
+  if (document.hidden && journal.settings.badge) phone.badge(leftToday(journal, now()));
   // A new day may have started, but never redraw over half-written text.
   const typing = /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName);
   if (!document.hidden && screen === "today" && !typing) todayScreen();
 });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 window.speechSynthesis?.getVoices?.(); // Starts loading the voice list.
+/** The opening screen leaves once the app is ready and the sun is up, or as soon as you tap it. */
+function openUp() {
+  const splash = document.getElementById("splash");
+  if (!splash) return;
+  const go = () => { splash.classList.add("gone"); setTimeout(() => splash.remove(), 400); };
+  splash.addEventListener("pointerdown", go);
+  setTimeout(go, matchMedia("(prefers-reduced-motion: reduce)").matches ? 500 : Math.max(0, 1500 - performance.now()));
+}
 home();
+openUp();
 loadRecording().then((r) => { hasVoice = Boolean(r); if (hasVoice && screen === "today" && !document.querySelector("dialog")) todayScreen(); }).catch(() => {});

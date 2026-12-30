@@ -5,9 +5,11 @@ Each morning, say what you're grateful for, hear your own vision, sit still
 for a few minutes, then open your apps.
 
 No account, server, tracking or subscription. What you write stays on your phone.
+The only outside request is the optional weather forecast: turn it on and your location, rounded to about 10 km, goes to
+[Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 
 Also included: guided breathing, generated background sounds and interval bells,
-a guided morning routine with 16 activities, a one-year goal, a photo vision board,
+a guided morning routine with 17 activities, a one-year goal, a photo vision board,
 evening and weekly reviews, open loops, letters to your future self, habits, mood, a searchable journal,
 progress, your own affirmations, 45 short lessons with spaced review (beginner French, maths,
 science, English, Australian legal studies and life skills), your own flashcards, a focus timer, and backup or plain-text export. A guided tour and a
@@ -16,6 +18,12 @@ short help guide explain every part. Light and dark.
 - `docs/`: the web app, with no dependencies or build step. Serve it with `python3 -m http.server -d docs`.
 - `test/`: run with `node --test test/*.test.mjs`.
 - `ios/`: a simpler native SwiftUI version with its own app lock. It compiles, but hasn't been tested on a device and doesn't have the extras above.
+
+## iPhone links
+
+Today suggests what to do next from the time and what's already done. Weather, a motion-sensor step counter, the icon badge
+and the share sheet need no setup. A real Clock timer, Reminders, Health steps and a wind-down mode use small shortcuts
+you make once, following the steps in the app. The step wording hasn't been checked against every iOS version.
 
 ## Real app lock
 

@@ -38,7 +38,7 @@ export const SCENES = [["sun", "Sun"], ["ripples", "Ripples"], ["tide", "Tide"],
 export const SUBJECT_IDS = ["french", "maths", "science", "english", "legal", "skills"];
 
 export const emptyDay = () => ({ gratitude: "", mood: 0, good: "", reflection: "", priority: "", priorityDone: false, habits: [], seconds: 0, done: false,
-  answered: 0, correct: 0, focus: 0, screen: 0, routine: [] });
+  answered: 0, correct: 0, focus: 0, screen: 0, steps: 0, routine: [] });
 
 export const emptyJournal = () => ({
   version: 3,
@@ -60,7 +60,7 @@ export const emptyJournal = () => ({
     startMinute: 240, minutes: 5, unlock: false, rest: true,
     steps: { gratitude: true, vision: true, still: true, learn: true },
     breath: "free", sound: "none", bell: 0, rate: 90, voice: "",
-    scene: "sun", effects: true, toured: false, checklist: true, lockStep: 0,
+    scene: "sun", effects: true, toured: false, checklist: true, lockStep: 0, badge: false, shortcuts: [],
   },
 });
 
@@ -237,7 +237,7 @@ export function restore(value) {
       priority: text(d.priority), priorityDone: d.priorityDone === true,
       habits: (Array.isArray(d.habits) ? d.habits : []).filter((h) => typeof h === "string"),
       seconds: int(d.seconds, 0, 86400, 0), done: d.done === true,
-      answered: int(d.answered, 0, 99999, 0), correct: int(d.correct, 0, 99999, 0), focus: int(d.focus, 0, 1440, 0), screen: int(d.screen, 0, 1440, 0),
+      answered: int(d.answered, 0, 99999, 0), correct: int(d.correct, 0, 99999, 0), focus: int(d.focus, 0, 1440, 0), screen: int(d.screen, 0, 1440, 0), steps: int(d.steps, 0, 200000, 0),
       routine: (Array.isArray(d.routine) ? d.routine : []).filter((x) => typeof x === "string"),
     }])),
     weeks: Object.fromEntries(dated(value.weeks).map(([k, w]) => [k, { text: text(w.text), done: w.done === true, wins: text(w.wins), learned: text(w.learned) }])),
@@ -256,6 +256,7 @@ export function restore(value) {
       breath: oneOf(s.breath, BREATHS.map((b) => b.id), "free"), sound: oneOf(s.sound, SOUNDS.map(([id]) => id), "none"),
       bell: oneOf(s.bell, [0, 1, 2, 5, 10], 0), rate: oneOf(s.rate, [75, 90, 100, 115], 90), voice: text(s.voice),
       scene: oneOf(s.scene, SCENES.map(([id]) => id), "sun"), effects: s.effects !== false, toured: s.toured === true, checklist: s.checklist !== false, lockStep: int(s.lockStep, 0, 20, 0),
+      badge: s.badge === true, shortcuts: (Array.isArray(s.shortcuts) ? s.shortcuts : []).filter((x) => typeof x === "string"),
     },
   };
 }
