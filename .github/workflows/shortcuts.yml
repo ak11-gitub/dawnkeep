@@ -1,0 +1,16 @@
+name: Shortcuts
+on:
+  push:
+    branches: [try-shortcuts]
+  workflow_dispatch:
+jobs:
+  sign:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/make_shortcuts.py raw
+      - run: |
+          sw_vers; mkdir signed
+          for f in raw/*.shortcut; do n=$(basename "$f"); plutil -lint "$f"; shortcuts sign --mode anyone --input "$f" --output "signed/$n" && ls -la "signed/$n" && head -c 4 "signed/$n"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: shortcuts, path: signed }
