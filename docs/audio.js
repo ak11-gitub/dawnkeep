@@ -59,9 +59,9 @@ export function spokenPlayer({ spans, rate, voice, progress, playing, done, trou
 }
 
 /** Must be created inside a tap, or iOS keeps it silent. */
-export function createSound(kind) {
-  let ctx;
-  try { ctx = new (window.AudioContext ?? window.webkitAudioContext)(); } catch { return { bell() {}, stop() {}, resume() {} }; }
+export function createSound(kind, given) {
+  let ctx = given;
+  try { ctx ??= new (window.AudioContext ?? window.webkitAudioContext)(); } catch { return { bell() {}, stop() {}, resume() {} }; }
   audioMode("playback");
   ctx.resume?.();
   const out = ctx.createGain();
@@ -72,6 +72,7 @@ export function createSound(kind) {
   const gain = (value, to = out) => { const g = ctx.createGain(); g.gain.value = value; g.connect(to); return g; };
   const filter = (type, frequency, to) => { const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = frequency; f.connect(to); return f; };
   const wave = (frequency, to) => { const o = ctx.createOscillator(); o.frequency.value = frequency; o.connect(to); o.start(); return o; };
+  const timers = [];
   const noise = (brown, to) => {
     const seconds = 8, buffer = ctx.createBuffer(1, ctx.sampleRate * seconds, ctx.sampleRate), data = buffer.getChannelData(0);
     let last = 0;
@@ -101,6 +102,62 @@ export function createSound(kind) {
     noise(true, filter("lowpass", 900, gain(0.4)));
   } else if (kind === "drone") {
     for (const [f, v] of [[110, 0.09], [110.4, 0.09], [165, 0.05], [220.6, 0.03]]) wave(f, gain(v));
+  } else if (kind === "stream") {
+    const flow = filter("bandpass", 900, gain(0.5)), splash = filter("bandpass", 2600, gain(0.12));
+    noise(false, flow);
+    noise(false, splash);
+    wave(0.7, gain(320, flow.frequency));
+    wave(1.9, gain(700, splash.frequency));
+    noise(true, filter("lowpass", 400, gain(0.2)));
+  } else if (kind === "wind") {
+    const gust = gain(0.9), pitch = filter("bandpass", 420, gust);
+    pitch.Q.value = 1.6;
+    noise(true, pitch);
+    wave(0.07, gain(180, pitch.frequency));
+    wave(0.11, gain(0.45, gust.gain));
+  } else if (kind === "night") {
+    noise(true, filter("lowpass", 500, gain(0.12)));
+    // Each cricket is a high tone chopped into quick chirps, with its own rhythm.
+    for (const [pitch, chirp, pace, level] of [[4300, 17, 0.55, 0.011], [4720, 21, 0.4, 0.008], [3950, 14, 0.31, 0.007]]) {
+      const phrase = gain(level / 2), pulse = gain(0.5, phrase);
+      wave(pitch, pulse);
+      wave(chirp, gain(0.5, pulse.gain));
+      wave(pace, gain(level / 2, phrase.gain));
+    }
+  } else if (kind === "fire") {
+    noise(true, filter("lowpass", 350, gain(0.55)));
+    const crackle = () => {
+      const t = ctx.currentTime + 0.05;
+      for (let i = 0; i < 1 + Math.random() * 3; i++) pop(t + Math.random() * 0.3);
+    };
+    const pop = (t) => {
+      const g = gain(0), length = 0.015 + Math.random() * 0.03, o = wave(900 + Math.random() * 2600, g);
+      o.type = "square";
+      g.gain.setValueAtTime(0.02 + Math.random() * 0.05, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + length);
+      o.stop(t + length);
+    };
+    crackle();
+    if (!given) timers.push(setInterval(crackle, 380));
+  } else if (kind === "bowls") {
+    for (const [f, v] of [[110, 0.05], [110.5, 0.05]]) wave(f, gain(v));
+    let turn = 0;
+    const strike = () => {
+      const base = [220, 293.7, 247, 330][turn++ % 4], t = ctx.currentTime + 0.05;
+      for (const [ratio, level, ring] of [[1, 0.1, 9], [2.71, 0.035, 6], [5.2, 0.012, 3]]) {
+        const g = gain(0), o = wave(base * ratio, g);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(level, t + 0.03);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + ring);
+        o.stop(t + ring);
+      }
+    };
+    strike();
+    if (!given) timers.push(setInterval(strike, 8000));
+  } else if (kind === "pink") {
+    noise(false, filter("lowpass", 700, gain(0.1)));
+    noise(false, filter("lowpass", 3000, gain(0.035)));
+    noise(true, filter("lowpass", 250, gain(0.2)));
   }
 
   return {
@@ -113,10 +170,33 @@ export function createSound(kind) {
       for (const f of [528, 1056, 1584]) { const o = wave(f, g); o.stop(t + 4); }
     },
     stop: () => {
+      timers.forEach(clearInterval);
       const t = ctx.currentTime;
       out.gain.cancelScheduledValues(t);
       out.gain.setTargetAtTime(0.0001, t, 0.4);
       setTimeout(() => ctx.close(), 4500);
     },
   };
+}
+
+let effects;
+/** Short cues. They mix with your music and follow the silent switch. */
+export function cue(kind) {
+  try {
+    effects ??= new (window.AudioContext ?? window.webkitAudioContext)();
+    audioMode("ambient");
+    effects.resume?.();
+    const notes = { right: [659, 988], wrong: [262, 233], tick: [880], done: [523, 659, 784, 1047] }[kind];
+    notes.forEach((f, i) => {
+      const o = effects.createOscillator(), g = effects.createGain(), t = effects.currentTime + 0.02 + i * 0.09;
+      o.type = kind === "wrong" ? "sine" : "triangle";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.11, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === "done" ? 0.7 : 0.28));
+      o.connect(g).connect(effects.destination);
+      o.start(t);
+      o.stop(t + 0.8);
+    });
+  } catch { /* sound is optional */ }
 }

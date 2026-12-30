@@ -8,11 +8,12 @@ No account, server, tracking or subscription. What you write stays on your phone
 
 Also included: guided breathing, generated background sounds and interval bells,
 a daily priority, unlimited habits, an evening review, mood, a searchable journal,
-progress, your own affirmations, and backup or plain-text export. A guided tour and a
+progress, your own affirmations, 31 short lessons with spaced review (maths, science,
+English, Australian legal studies and life skills), your own flashcards, a focus timer, and backup or plain-text export. A guided tour and a
 short help guide explain every part. Light and dark.
 
 - `docs/`: the web app, with no dependencies or build step. Serve it with `python3 -m http.server -d docs`.
-- `test/`: run with `node --test test/core.test.mjs`.
+- `test/`: run with `node --test test/*.test.mjs`.
 - `ios/`: a simpler native SwiftUI version with its own app lock. It compiles, but hasn't been tested on a device and doesn't have the extras above.
 
 ## Real app lock

@@ -46,7 +46,7 @@ test("a version 1 journal upgrades without losing anything", () => {
   assert.deepEqual([j.answers, j.vision, j.onboarded, j.packs, j.weeks], [old.answers, "V", true, ["calm"], old.weeks]);
   assert.deepEqual(j.days["2026-12-30"], { ...c.emptyDay(), ...old.days["2026-12-30"] });
   assert.equal(j.settings.startMinute, 390); assert.equal(j.settings.minutes, 10); assert.equal(j.settings.unlock, true);
-  assert.deepEqual(j.settings.steps, { gratitude: true, vision: true, still: true });
+  assert.deepEqual(j.settings.steps, { gratitude: true, vision: true, still: true, learn: true });
 });
 const done = (...keys) => Object.fromEntries(keys.map((k) => [k, { ...c.emptyDay(), done: true }]));
 test("a rest day bridges one miss in seven, and only one", () => {

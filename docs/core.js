@@ -30,9 +30,15 @@ export const BREATHS = [
   { id: "478", title: "4-7-8", about: "In 4, hold 7, out 8. Best sitting down.", phases: [["Breathe in", 4], ["Hold", 7], ["Breathe out", 8]] },
 ];
 
-export const SOUNDS = [["none", "Silence"], ["rain", "Rain"], ["waves", "Waves"], ["brown", "Brown noise"], ["drone", "Low hum"]];
+export const SOUNDS = [["none", "Silence"], ["rain", "Rain"], ["waves", "Waves"], ["stream", "Stream"], ["wind", "Wind"], ["night", "Night crickets"], ["fire", "Campfire"],
+  ["bowls", "Singing bowls"], ["drone", "Low hum"], ["pink", "Pink noise"], ["brown", "Brown noise"]];
 
-export const emptyDay = () => ({ gratitude: "", mood: 0, good: "", reflection: "", priority: "", priorityDone: false, habits: [], seconds: 0, done: false });
+/** What you watch while you breathe. */
+export const SCENES = [["sun", "Sun"], ["ripples", "Ripples"], ["tide", "Tide"], ["stars", "Stars"]];
+export const SUBJECT_IDS = ["maths", "science", "english", "legal", "skills"];
+
+export const emptyDay = () => ({ gratitude: "", mood: 0, good: "", reflection: "", priority: "", priorityDone: false, habits: [], seconds: 0, done: false,
+  answered: 0, correct: 0, focus: 0, screen: 0 });
 
 export const emptyJournal = () => ({
   version: 2,
@@ -42,14 +48,15 @@ export const emptyJournal = () => ({
   packs: [],
   ownLines: "",
   habits: [],
+  learn: { subjects: [...SUBJECT_IDS], items: {}, done: {}, decks: [] },
   days: {},
   weeks: {},
   lastBackup: "",
   settings: {
     startMinute: 240, minutes: 5, unlock: false, rest: true,
-    steps: { gratitude: true, vision: true, still: true },
+    steps: { gratitude: true, vision: true, still: true, learn: true },
     breath: "free", sound: "none", bell: 0, rate: 90, voice: "",
-    toured: false, checklist: true, lockStep: 0,
+    scene: "sun", effects: true, toured: false, checklist: true, lockStep: 0,
   },
 });
 
@@ -184,6 +191,19 @@ export function script(journal) {
     .map((p) => (p.match(/[^.!?…]+[.!?…]*["”]?\s*|[.!?…]+/g) ?? [p]).map((s) => s.trim()).filter(Boolean));
 }
 
+function restoreLearn(value, base, { isObject, text, int }) {
+  if (!isObject(value)) return base;
+  const date = /^\d{4}-\d\d-\d\d$/;
+  return {
+    subjects: Array.isArray(value.subjects) ? SUBJECT_IDS.filter((id) => value.subjects.includes(id)) : base.subjects,
+    items: Object.fromEntries(Object.entries(isObject(value.items) ? value.items : {}).filter(([, i]) => isObject(i) && date.test(i.due))
+      .map(([id, i]) => [id, { box: int(i.box, 0, 6, 1), due: i.due, right: int(i.right, 0, 1e6, 0), seen: int(i.seen, 0, 1e6, 0) }])),
+    done: Object.fromEntries(Object.entries(isObject(value.done) ? value.done : {}).filter(([, d]) => date.test(d))),
+    decks: (Array.isArray(value.decks) ? value.decks : []).filter((d) => isObject(d) && text(d.id) && text(d.name) && Array.isArray(d.cards)).map((d) => ({
+      id: d.id, name: d.name, cards: d.cards.filter((c) => isObject(c) && text(c.id) && text(c.front) && text(c.back)).map(({ id, front, back }) => ({ id, front, back })) })),
+  };
+}
+
 /** Accepts a saved journal or backup from any version; fills anything missing. */
 export function restore(value) {
   const base = emptyJournal();
@@ -208,15 +228,17 @@ export function restore(value) {
       priority: text(d.priority), priorityDone: d.priorityDone === true,
       habits: (Array.isArray(d.habits) ? d.habits : []).filter((h) => typeof h === "string"),
       seconds: int(d.seconds, 0, 86400, 0), done: d.done === true,
+      answered: int(d.answered, 0, 99999, 0), correct: int(d.correct, 0, 99999, 0), focus: int(d.focus, 0, 1440, 0), screen: int(d.screen, 0, 1440, 0),
     }])),
     weeks: Object.fromEntries(dated(value.weeks).map(([k, w]) => [k, { text: text(w.text), done: w.done === true }])),
+    learn: restoreLearn(value.learn, base.learn, { isObject, text, int }),
     lastBackup: text(value.lastBackup),
     settings: {
       startMinute: int(s.startMinute, 0, 1439, 240), minutes: int(s.minutes, 1, 60, 5), unlock: s.unlock === true, rest: s.rest !== false,
       steps: Object.values(steps).some(Boolean) ? steps : base.settings.steps,
       breath: oneOf(s.breath, BREATHS.map((b) => b.id), "free"), sound: oneOf(s.sound, SOUNDS.map(([id]) => id), "none"),
       bell: oneOf(s.bell, [0, 1, 2, 5, 10], 0), rate: oneOf(s.rate, [75, 90, 100, 115], 90), voice: text(s.voice),
-      toured: s.toured === true, checklist: s.checklist !== false, lockStep: int(s.lockStep, 0, 20, 0),
+      scene: oneOf(s.scene, SCENES.map(([id]) => id), "sun"), effects: s.effects !== false, toured: s.toured === true, checklist: s.checklist !== false, lockStep: int(s.lockStep, 0, 20, 0),
     },
   };
 }

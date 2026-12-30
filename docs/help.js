@@ -7,6 +7,8 @@ export const HELP = {
   action: { title: "This week’s one action", text: ["One step towards the goal you set for the year. It stays here until the week ends on Sunday."] },
   voice: { title: "Your voice", text: ["Read your vision aloud once and you’ll hear yourself every morning. The recording stays on this phone.", "If you change the words, record it again."] },
   affirmations: { title: "Affirmations", text: ["Short lines read after your vision. Write your own, or add a collection.", "If you use your own recording, say them yourself while you record."] },
+  subjects: { title: "Subjects", text: ["Short lessons at about Year 9 to 10 level. Legal Studies uses Australian and Victorian law. Read three points, then practise.", "Questions you get right come back after longer and longer gaps. Ones you miss come back tomorrow. Testing yourself like this works better than rereading.", "Use it alongside your textbook and teacher, not instead of them."] },
+  learned: { title: "Learning, last 30 days", text: ["A lesson has stuck once you’ve answered its questions correctly several times over a few weeks. Screen time is what you’ve entered yourself."] },
   mood: { title: "Mood, last 30 days", text: ["Taller bars are better days, from Rough to Great. A flat line means you didn’t pick a mood that day.", "After enough days, you’ll see how your mood compares on days with and without your morning."] },
   habitCount: { title: "Habits, last 30 days", text: ["How many of the last 30 days you ticked each habit."] },
   trouble: [
@@ -19,7 +21,7 @@ export const HELP = {
 
 export const GUIDE = [
   ["Your morning", [
-    { title: "What happens when I tap Begin?", text: ["You write one thing you’re grateful for, listen to your vision, then sit quietly until the timer ends. Your morning is then marked as done.", "You can turn steps off or change the length in Settings."] },
+    { title: "What happens when I tap Begin?", text: ["You write one thing you’re grateful for, listen to your vision, sit quietly until the timer ends, then answer five quick questions. Your morning is then marked as done.", "You can turn steps off or change the length in Settings."] },
     { title: "Can I stop halfway?", text: "Yes. Tap Leave for now. What you wrote is kept once you move past that step, but the morning won’t count until you finish." },
     { title: "What should I do during stillness?", text: "Pray, meditate or just breathe. If you’d like a guide, choose a breathing pattern in Settings and follow the circle: it grows as you breathe in and shrinks as you breathe out." },
     { title: "Why does a new day start at 4:00?", text: "So a late night still counts as the same day. Set it to the time your apps lock, so the two match." },
@@ -27,6 +29,11 @@ export const GUIDE = [
   ["The rest of the day", [HELP.priority, HELP.habits, HELP.action,
     { title: "Evening review", text: "Three short prompts to close the day, plus tomorrow’s priority. It takes about two minutes." },
     { title: "Take a minute", text: "A breathing break of 1 to 10 minutes, whenever you want one. The time adds to your still minutes, but it doesn’t count as a morning." }]],
+  ["Learning", [HELP.subjects,
+    { title: "Why questions before my apps open?", text: "It’s a small swap: a minute of practice in the moment you’d usually start scrolling. Turn it off in Settings if you’d rather not." },
+    { title: "Your screen time", text: "Enter yesterday’s total from Settings > Screen Time to see how many lessons would have fitted, and what trading a few minutes a day adds up to." },
+    { title: "My cards", text: "Make your own flashcards for any subject, or paste a set exported from Quizlet or Anki. They join your daily reviews." },
+    { title: "Focus", text: "A timer for one task. It logs your minutes in Progress and keeps running if your phone locks." }]],
   ["Your words", [HELP.voice, HELP.affirmations,
     { title: "Where is my journal kept?", text: "Only on this phone. Nobody else can see it, and Dawnkeep can’t recover it if you delete the app. Save a backup in Settings now and then." }]],
   ["Looking back", [HELP.run, HELP.mood,
@@ -37,6 +44,7 @@ export const TOUR = [
   { target: "#session", title: "Start here each morning", body: "These are your steps. Tap Begin, follow them in order, and your morning is done." },
   { target: "#run", title: "See your mornings add up", body: "Each finished morning fills a circle. Tap any question mark for a short explanation." },
   { target: "#focus", title: "Choose one thing", body: "Set a single priority for today. Habits and your weekly action are just below." },
+  { target: '[data-tab="learn"]', title: "Learn", body: "Five-minute lessons, quick reviews, your own cards and a focus timer." },
   { target: '[data-tab="vision"]', title: "Vision", body: "Edit the words you hear, record them in your own voice, and add affirmations." },
   { target: '[data-tab="journal"]', title: "Journal", body: "Everything you write is kept here, and you can search it." },
   { target: '[data-tab="progress"]', title: "Progress", body: "Your calendar, mood and habits over time." },

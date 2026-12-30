@@ -1,10 +1,13 @@
 import * as core from "./core.js";
 import { h, icon, button, main, section, explained, list, link, check, select, field, lineForm, choices } from "./ui.js";
 import { HELP, GUIDE, TOUR, LOCK } from "./help.js";
-import { audioMode, recordedPlayer, spokenPlayer, createSound } from "./audio.js";
+import { audioMode, recordedPlayer, spokenPlayer, createSound, cue } from "./audio.js";
+import { createScene, burst } from "./scenes.js";
+import { SUBJECTS } from "./lessons.js";
+import * as study from "./study.js";
 import { saveRecording, loadRecording, deleteRecording } from "./recording.js";
 
-const { QUESTIONS, PACKS, MOODS, BREATHS, SOUNDS } = core;
+const { QUESTIONS, PACKS, MOODS, BREATHS, SOUNDS, SCENES } = core;
 const KEY = "dawnkeep";
 const SHORTCUT = "Dawnkeep Unlock";
 const app = document.getElementById("app");
@@ -52,7 +55,7 @@ const set = (patch) => { Object.assign(journal.settings, patch); save(); };
 
 function say(message) { notice = message; document.getElementById("notice").textContent = message; }
 
-const TABS = [["today", "Today", () => todayScreen()], ["vision", "Vision", () => visionScreen()], ["journal", "Journal", () => journalScreen()], ["progress", "Progress", () => progressScreen()]];
+const TABS = [["today", "Today", () => todayScreen()], ["learn", "Learn", () => learnScreen()], ["vision", "Vision", () => visionScreen()], ["journal", "Journal", () => journalScreen()], ["progress", "Progress", () => progressScreen()]];
 
 const pill = h("span", { class: "pill", "aria-hidden": "true" });
 const tabButtons = TABS.map(([id, label, open]) => h("button", { type: "button", onclick: open, "data-tab": id }, icon(id), label));
@@ -62,6 +65,7 @@ tabs.append(h("div", {}, pill, tabButtons));
 function show(name, { sky = "", tab = "" } = {}, ...children) {
   cleanup();
   cleanup = () => {};
+  document.querySelectorAll(".burst").forEach((dot) => dot.remove());
   // Redrawing the same screen should not animate again.
   app.dataset.enter = String(screen !== name);
   screen = name;
@@ -147,7 +151,7 @@ const unlockLink = () => h("a", { class: "main", href: shortcutURL }, "Open my a
 /** What the next session contains, so nothing is a surprise. */
 function plan() {
   const s = journal.settings;
-  const rows = [["gratitude", "Say one good thing", "gratitude"], ["vision", "Hear your vision", "vision"], ["still", `Be still for ${s.minutes} min`, "still"]];
+  const rows = [["gratitude", "One good thing", "gratitude"], ["vision", "Hear your vision", "vision"], ["still", `Be still for ${s.minutes} min`, "still"], ["learn", "Answer 5 questions", "learn"]];
   return h("ol", { class: "plan" }, rows.filter(([key]) => s.steps[key]).map(([, label, name]) => h("li", {}, icon(name), h("span", {}, label))));
 }
 
@@ -156,6 +160,7 @@ function checklist() {
   const items = [
     ["Finish your first morning", Object.values(journal.days).some((d) => d.done), beginRitual],
     ["Record your vision in your own voice", hasVoice, visionScreen],
+    ["Finish a lesson", Object.keys(journal.learn.done).length > 0, learnScreen],
     ["Add a habit", journal.habits.length > 0, habitsScreen],
     ["Set up the app lock", journal.settings.unlock, lockGuide],
     ["Save a backup", Boolean(journal.lastBackup), backup],
@@ -219,6 +224,7 @@ function todayScreen() {
     explained(HELP.habits, list(...habits, link(habits.length ? "Edit habits" : "Add a habit", "", habitsScreen))),
     explained(HELP.action, weekly),
     section("Any time", list(
+      link("Focus", log.focus ? `${study.hours(log.focus)} today` : "A timer for one task", focusScreen, "focus"),
       link("Take a minute", "A short breathing break", breakScreen, "breathe"),
       link("Evening review", log.good || log.reflection ? "Written today" : "Close the day and set up tomorrow", eveningScreen, "evening"),
       stale && link("Save a backup", "Your journal only exists on this phone", backup, "save"))));
@@ -295,12 +301,13 @@ function eveningScreen() {
 
 // ---------- the ritual ----------
 
-const SKIES = { gratitude: "night", vision: "first", still: "dawn" };
-const STEP_NAMES = { gratitude: "Gratitude", vision: "Your vision", still: "Stillness" };
+const SKIES = { gratitude: "night", vision: "first", still: "dawn", learn: "day" };
+const STEP_NAMES = { gratitude: "Gratitude", vision: "Your vision", still: "Stillness", learn: "Quick questions" };
 
 function beginRitual() {
   const steps = Object.keys(SKIES).filter((k) => journal.settings.steps[k]);
-  const screens = { gratitude, vision: listen, still: (next, head) => sit({ minutes: journal.settings.minutes, next, head }) };
+  const screens = { gratitude, vision: listen, still: (next, head) => sit({ minutes: journal.settings.minutes, next, head }),
+    learn: (next, head) => quiz({ ids: study.daily(journal, now()), head, next: () => next(), quit: todayScreen }) };
   let seconds = 0;
   const go = (i) => {
     if (i === steps.length) return finish(seconds);
@@ -350,17 +357,18 @@ function sit({ minutes, next, head }) {
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sound = createSound(kind);
   let elapsed = 0, last = performance.now(), wake = null, over = false, rung = 0, frame, spoken = "";
-  const orb = h("div", { class: breath.phases || calm ? "orb" : "orb idle", "aria-hidden": "true" });
-  const cue = h("p", { class: "cue" }, breath.phases ? "" : "Pray, meditate, or just breathe.");
+  const scene = createScene(journal.settings.scene, calm);
+  const label = h("p", { class: "cue" }, breath.phases ? "" : "Pray, meditate, or just breathe.");
   const clock = h("p", { class: "clock", role: "timer" });
   const draw = () => {
     const left = Math.max(0, Math.ceil(total - elapsed));
     const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
     if (clock.textContent !== time) clock.textContent = time;
-    if (!breath.phases) return;
+    // With no guide, the picture still swells gently every ten seconds.
+    if (!breath.phases) { scene.draw((1 - Math.cos(elapsed * Math.PI / 5)) / 2, elapsed); return; }
     const b = core.breathAt(breath.phases, elapsed), text = `${b.label} ${b.count}`;
-    if (text !== spoken) { spoken = text; cue.textContent = text; }
-    if (!calm) orb.style.transform = `scale(${0.6 + 0.4 * b.size})`;
+    if (text !== spoken) { spoken = text; label.textContent = text; }
+    scene.draw(b.size, elapsed);
   };
   const keepAwake = async () => {
     try {
@@ -383,7 +391,7 @@ function sit({ minutes, next, head }) {
   document.addEventListener("visibilitychange", visible);
   draw();
   show("ritual sit", { sky: SKIES.still }, head,
-    h("h1", { class: "hidden" }, "Stillness"), h("div", { class: "stage" }, orb), cue, clock,
+    h("h1", { class: "hidden" }, "Stillness"), scene.el, label, clock,
     h("p", { class: "small" }, "Keep this screen open. The timer waits if you leave."), leave());
   keepAwake();
   frame = requestAnimationFrame(tick);
@@ -398,6 +406,7 @@ function sit({ minutes, next, head }) {
 
 function finish(seconds) {
   setDay({ seconds: day().seconds + seconds, done: true });
+  if (journal.settings.effects) cue("done");
   const { priority } = day(), { unlock } = journal.settings;
   show("ritual finish", { sky: "day" },
     h("div", { class: "orb rise", "aria-hidden": "true" }),
@@ -406,6 +415,7 @@ function finish(seconds) {
     h("p", {}, unlock ? "Tap below to take the lock off." : "See you tomorrow."),
     unlock && unlockLink(),
     unlock ? button("Back to today", todayScreen) : main("Finish", todayScreen));
+  burst(app.querySelector(".orb"));
 }
 
 function breakScreen() {
@@ -413,7 +423,7 @@ function breakScreen() {
   show("break", {}, back(todayScreen, "Today"), h("h1", {}, "Take a minute"),
     choices("How long?", [1, 3, 5, 10].map((m) => [m, `${m} min`]), minutes, (v) => { minutes = v; }),
     breathPicker(),
-    list(soundSelect()),
+    list(soundSelect(), select("Animation", journal.settings.scene, SCENES, (v) => set({ scene: v }))),
     main("Start", () => sit({ minutes, next: (spent) => { setDay({ seconds: day().seconds + spent }); todayScreen(); } })));
 }
 
@@ -423,6 +433,210 @@ const breathPicker = () => h("fieldset", {}, h("legend", {}, "Breathing"), h("di
 h("p", { class: "small" }, "Stop holding your breath if you feel light-headed."));
 
 const soundSelect = () => select("Background sound", journal.settings.sound, SOUNDS, (v) => set({ sound: v }));
+
+// ---------- learning ----------
+
+/**
+ * Asks each item in turn. Anything missed is asked once more at the end.
+ * Written questions show four choices; your own cards are flipped and self-marked.
+ */
+function quiz({ ids, head, next, quit }) {
+  const queue = ids.map((id) => ({ id })), firsts = ids.length;
+  let i = 0, right = 0, missed = 0;
+  const sound = (kind) => { if (journal.settings.effects) cue(kind); };
+  const ask = () => {
+    if (i >= queue.length) return next({ right, total: firsts - missed });
+    const { id, again } = queue[i], item = study.build(id, journal);
+    if (!item) { missed++; i++; return ask(); }
+    const mark = (ok) => {
+      const { answered, correct } = day();
+      setDay({ answered: answered + 1, correct: correct + (ok ? 1 : 0) });
+      // A second try is practice. It doesn't undo the miss.
+      if (!again) { journal.learn.items[id] = study.grade(journal.learn.items[id], ok, now(), start()); save(); if (ok) right++; else queue.push({ id, again: true }); }
+      sound(ok ? "right" : "wrong");
+    };
+    const forward = main(i === queue.length - 1 ? "Finish" : "Next", () => { i++; ask(); });
+    const feedback = h("div", { class: "feedback", role: "status" });
+    const settle = (ok, text) => {
+      forward.textContent = i === queue.length - 1 ? "Finish" : "Next";
+      feedback.replaceChildren(h("div", { class: `card ${ok ? "good" : "bad"}` }, h("h2", {}, ok ? "That’s right" : "Not quite"), text && h("p", {}, text)), forward);
+      forward.focus({ preventScroll: true });
+      feedback.scrollIntoView({ block: "nearest" });
+    };
+    const options = item.options
+      ? h("div", { class: "options" }, item.options.map((o) => h("button", { type: "button", class: "option", onclick: (e) => {
+        const ok = o === item.answer;
+        for (const b of options.children) { b.disabled = true; if (b.dataset.answer === item.answer) b.classList.add("right"); }
+        if (!ok) e.currentTarget.classList.add("wrong");
+        mark(ok);
+        settle(ok, ok ? item.why : `The answer is ${item.answer.replace(/\.$/, "")}. ${item.why}`);
+      }, "data-answer": o }, o)))
+      : h("div", { class: "options" }, main("Show the answer", () => {
+        options.replaceChildren(h("div", { class: "card flip" }, h("p", { class: "back" }, item.answer)),
+          h("div", { class: "pair" }, h("button", { type: "button", class: "option", onclick: () => { mark(false); i++; ask(); } }, "Not yet"),
+            h("button", { type: "button", class: "option", onclick: () => { mark(true); i++; ask(); } }, "I knew it")));
+      }));
+    const bar = h("progress", { max: String(queue.length), value: String(i), "aria-label": `Question ${i + 1} of ${queue.length}` });
+    show(`quiz q${i}`, { sky: head ? SKIES.learn : "" }, head, head ? bar : h("div", { class: "between" }, bar, button("Stop", quit)),
+      h("p", { class: "small" }, again ? `One more try: ${item.from}` : item.from), h("h1", {}, item.prompt), options, feedback, head && leave());
+  };
+  if (ids.length) ask(); else next({ right: 0, total: 0 });
+}
+
+function resultScreen({ right, total }, unit) {
+  const perfect = total > 0 && right === total, left = study.nextUnits(journal)[0];
+  if (journal.settings.effects) cue("done");
+  show("result", { sky: "day" }, h("div", { class: "orb rise", "aria-hidden": "true" }),
+    h("h1", {}, perfect ? "All right first time" : `${right} of ${total} right first time`),
+    h("p", {}, perfect ? "These come back in a few days, to help them stick." : "The ones you missed come back tomorrow, so you can try them again."),
+    main("Done", learnScreen),
+    unit && left && button(`Next lesson: ${left.title}`, () => lessonScreen(left)));
+  burst(app.querySelector(".orb"));
+}
+
+const practise = (ids, unit) => quiz({ ids, quit: learnScreen, next: (score) => {
+  if (unit) { journal.learn.done[unit.id] = todayKey(); save(); }
+  resultScreen(score, unit);
+} });
+
+function learnScreen() {
+  const waiting = study.due(journal, now()).length, log = day(), set5 = study.daily(journal, now());
+  show("learn", { tab: "learn" }, h("h1", {}, "Learn"),
+    h("div", { class: "panel glass" },
+      h("div", {}, h("h2", {}, waiting ? `${waiting} ready to review` : "Today’s five"),
+        h("p", {}, waiting ? "A quick mix, starting with what you’re about to forget." : "Five quick questions from your subjects.")),
+      set5.length ? main("Start", () => practise(study.daily(journal, now()))) : h("p", {}, "Turn on a subject in Settings to begin."),
+      log.answered > 0 && h("p", { class: "small" }, `${log.answered} answered today, ${log.correct} right`)),
+    explained(HELP.subjects, list(SUBJECTS.map((s) => {
+      const done = s.units.filter((u) => journal.learn.done[u.id]).length;
+      return h("button", { type: "button", class: "row", onclick: () => subjectScreen(s) },
+        h("span", { class: "grow" }, s.title, h("span", { class: "sub" }, s.about), h("progress", { max: String(s.units.length), value: String(done), "aria-label": `${done} of ${s.units.length} lessons done` })),
+        h("span", { class: "small" }, `${done} of ${s.units.length}`), icon("next"));
+    }))),
+    section("Tools", list(
+      link("Your screen time", log.screen ? `${study.hours(log.screen)} logged today` : "See what that time could teach you", screenTimeScreen, "phone"),
+      link("My cards", journal.learn.decks.length ? `${journal.learn.decks.reduce((n, d) => n + d.cards.length, 0)} cards` : "Revise anything from class", decksScreen, "cards"),
+      link("Focus", "A timer for one task", focusScreen, "focus"))));
+}
+
+function subjectScreen(subject) {
+  show("subject", {}, back(learnScreen, "Learn"), h("h1", {}, subject.title),
+    h("p", {}, "Each lesson is about five minutes. The bar fills as you remember it over several weeks."),
+    list(subject.units.map((u) => {
+      const s = Math.round(study.strength(journal, u) * 100), done = journal.learn.done[u.id];
+      return h("button", { type: "button", class: "row", onclick: () => lessonScreen(u) },
+        h("span", { class: done ? "badge" : "badge empty" }, done && icon("check")),
+        h("span", { class: "grow" }, u.title, h("progress", { max: "100", value: String(s), "aria-label": `${s}% secure` })), icon("next"));
+    })));
+}
+
+function lessonScreen(unit) {
+  const subject = SUBJECTS.find((s) => s.units.some((u) => u.id === unit.id));
+  show("lesson", {}, back(() => subjectScreen(subject), subject.title), h("h1", {}, unit.title),
+    h("ol", { class: "teach" }, unit.teach.map((t, i) => h("li", { class: "card" }, h("span", { class: "badge" }, String(i + 1)), h("p", {}, t)))),
+    main("Practise", () => practise(study.lessonItems(unit), unit)));
+}
+
+function screenTimeScreen() {
+  let minutes = day().screen, trade = 15;
+  const out = h("div", { "aria-live": "polite", class: "stack" });
+  const left = study.nextUnits(journal), all = study.UNITS.length;
+  const fill = () => {
+    if (!minutes) { out.replaceChildren(); return; }
+    const n = study.lessonsIn(minutes), fits = left.slice(0, Math.min(n, 5));
+    const yearly = Math.round(trade * 365 / 60), weekly = study.lessonsIn(trade * 7);
+    out.replaceChildren(
+      h("div", { class: "panel glass" }, h("p", {}, `${study.hours(minutes)} is enough time for`), h("p", { class: "huge" }, n === 1 ? "1 lesson" : `${n} lessons`),
+        h("p", {}, n >= all ? `That’s more than all ${all} lessons here, in one day.` : `There are ${all} here. Each takes about five minutes.`)),
+      fits.length > 0 ? section("You could have learned", list(fits.map((u) => link(u.title, SUBJECTS.find((s) => s.units.some((x) => x.id === u.id)).title, () => lessonScreen(u), "learn")))) : h("p", {}, "You’ve finished every lesson. Reviews keep them fresh."),
+      h("section", {}, choices("Trade a little of it", [10, 15, 30, 60].map((m) => [m, `${m} min`]), trade, (v) => { trade = v; fill(); }),
+        h("p", {}, `${trade} minutes a day is ${yearly} hours a year, or about ${weekly} lessons and reviews a week. You’d still have ${study.hours(Math.max(minutes - trade, 0))} of your screen time.`)));
+  };
+  const pickTime = (label, value, options, change) => select(label, value, options, (v) => { change(Number(v)); setDay({ screen: minutes }); fill(); });
+  const hoursNow = () => Math.floor(minutes / 60);
+  show("screentime", {}, back(learnScreen, "Learn"), h("h1", {}, "Your screen time"),
+    h("p", {}, "On your iPhone, open Settings > Screen Time and enter yesterday’s total. Apple doesn’t let web apps read it for you."),
+    list(pickTime("Hours", hoursNow(), Array.from({ length: 17 }, (_, i) => [i, String(i)]), (v) => { minutes = v * 60 + minutes % 60; }),
+      pickTime("Minutes", Math.floor(minutes % 60 / 5) * 5, Array.from({ length: 12 }, (_, i) => [i * 5, String(i * 5)]), (v) => { minutes = hoursNow() * 60 + v; })),
+    out);
+  fill();
+}
+
+const newID = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+function decksScreen() {
+  const { decks } = journal.learn;
+  show("decks", {}, back(learnScreen, "Learn"), h("h1", {}, "My cards"),
+    h("p", {}, "Make cards for anything you’re studying. They join your daily reviews."),
+    decks.length > 0 && list(decks.map((d) => link(d.name, d.cards.length === 1 ? "1 card" : `${d.cards.length} cards`, () => deckScreen(d)))),
+    lineForm("New set", "Name, such as Chapter 4", "Add", (name) => { const d = { id: newID(), name, cards: [] }; decks.push(d); save(); deckScreen(d); }));
+}
+
+function deckScreen(deck) {
+  let text = "";
+  const add = main("Add cards", () => {
+    const found = study.parseCards(text);
+    if (!found.length) { say("Put an equals sign between the two sides, like: mitosis = cell division."); return; }
+    deck.cards.push(...found.map((c) => ({ id: newID(), ...c })));
+    save();
+    say(found.length === 1 ? "1 card added." : `${found.length} cards added.`);
+    deckScreen(deck);
+  }, { disabled: true });
+  const drop = (card) => { delete journal.learn.items[`deck:${deck.id}:${card.id}`]; };
+  show("deck", {}, back(decksScreen, "My cards"), h("h1", {}, deck.name),
+    deck.cards.length > 0 && main("Practise", () => practise(study.shuffle(deck.cards).slice(0, 15).map((c) => `deck:${deck.id}:${c.id}`))),
+    section("Add cards", h("p", {}, "One per line, with an equals sign between the two sides. You can also paste tab-separated text exported from Quizlet or Anki."),
+      field("", "New cards", (v) => { text = v; add.disabled = !v.trim(); }, { rows: 4, placeholder: "mitosis = cell division" }), add),
+    deck.cards.length > 0 && section("In this set", list(deck.cards.map((c) => h("div", { class: "row" }, h("span", { class: "grow" }, c.front, h("span", { class: "sub" }, c.back)),
+      button("Remove", () => { deck.cards = deck.cards.filter((x) => x !== c); drop(c); save(); deckScreen(deck); }, { "aria-label": `Remove ${c.front}` }))))),
+    button("Delete this set", () => {
+      if (!confirm(`Delete ${deck.name} and its cards?`)) return;
+      deck.cards.forEach(drop);
+      journal.learn.decks = journal.learn.decks.filter((d) => d !== deck);
+      save();
+      decksScreen();
+    }));
+}
+
+function focusScreen() {
+  let minutes = 25, task = day().priority;
+  show("focus", {}, back(todayScreen, "Today"), h("h1", {}, "Focus"),
+    h("p", {}, "Choose one task and start the timer. Put your phone out of reach if you can."),
+    section("What are you working on?", field(task, "Your task", (v) => { task = v; }, { rows: 1, placeholder: "One task" })),
+    choices("How long?", [15, 25, 45, 60].map((m) => [m, `${m} min`]), minutes, (v) => { minutes = v; }),
+    list(soundSelect()),
+    main("Start", () => focusTimer(minutes, task.trim())));
+}
+
+/** Runs on the clock, so locking the phone doesn't pause it. */
+function focusTimer(minutes, task) {
+  const total = minutes * 60000, end = Date.now() + total, sound = createSound(journal.settings.sound);
+  const ring = h("div", { class: "ring" }), clock = h("p", { class: "clock", role: "timer" });
+  ring.append(clock);
+  let wake = null, over = false;
+  const log = () => { const spent = Math.min(minutes, Math.floor((total - Math.max(0, end - Date.now())) / 60000)); if (spent > 0) setDay({ focus: day().focus + spent }); return spent; };
+  const draw = () => {
+    const left = Math.max(0, end - Date.now()), s = Math.ceil(left / 1000);
+    clock.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+    ring.style.setProperty("--done", String(1 - left / total));
+    if (left > 0) return;
+    sound.bell();
+    log();
+    show("result", { sky: "day" }, h("div", { class: "orb rise", "aria-hidden": "true" }), h("h1", {}, `${minutes} minutes of focus`),
+      h("p", {}, "Take five minutes away from a screen before the next one."), main("Done", todayScreen), button("Take a minute to breathe", breakScreen));
+    burst(app.querySelector(".orb"));
+  };
+  const awake = async () => { try { const l = await navigator.wakeLock?.request("screen"); if (over) l?.release(); else wake = l; } catch { /* not supported */ } };
+  const visible = () => { if (!document.hidden) { awake(); sound.resume(); draw(); } };
+  show("ritual sit", { sky: "first" }, h("h1", { class: "hidden" }, "Focus"), task && h("p", { class: "cue" }, task), h("div", { class: "stage" }, ring),
+    h("p", { class: "small" }, "The timer keeps going if you lock your phone, but the bell only rings with Dawnkeep open."),
+    button("End now", () => { const spent = log(); say(spent ? `${spent} min of focus saved.` : "Stopped before the first minute, so nothing was saved."); todayScreen(); }));
+  const timer = setInterval(draw, 500);
+  document.addEventListener("visibilitychange", visible);
+  awake();
+  cleanup = () => { over = true; clearInterval(timer); document.removeEventListener("visibilitychange", visible); wake?.release(); sound.stop(); };
+  draw();
+}
 
 // ---------- vision ----------
 
@@ -552,12 +766,26 @@ function progressScreen(shown) {
     explained(HELP.mood, rated.length ? h("div", { class: "card" }, moods) : h("p", {}, "Pick a mood in the morning or evening and it’ll show here."),
       rated.length > 0 && h("p", { class: "between small" }, h("span", {}, "30 days ago"), h("span", {}, "Taller is better"), h("span", {}, "Today")),
       s.moodGap && h("p", {}, `Your mood averages ${s.moodGap.with.toFixed(1)} out of 5 on days you did your morning, and ${s.moodGap.without.toFixed(1)} on days you didn’t. That’s a pattern, not proof.`)),
+    learningProgress(),
     journal.habits.length > 0 && explained(HELP.habitCount, list(journal.habits.map((x) => {
       const n = recent.filter((d) => d.habits.includes(x.id)).length;
       return h("div", { class: "row" }, h("span", { class: "grow" }, x.name, h("progress", { max: "30", value: String(n), "aria-label": `${x.name}: ${n} of 30 days` })), h("span", {}, `${n} ${n === 1 ? "day" : "days"}`));
     }))),
     actions.length > 0 && section("Weekly actions", list(actions.map(([k, a]) => h("div", { class: "row" },
       h("span", { class: "grow" }, a.text, h("span", { class: "sub" }, `Week of ${core.fromKey(k).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`)), h("span", {}, a.done ? "Done" : "Not done"))))));
+}
+
+function learningProgress() {
+  const days = core.recentDays(30, now(), start()).map(({ key }) => day(key)), sum = (name) => days.reduce((n, d) => n + d[name], 0);
+  const answered = sum("answered"), focus = sum("focus"), screens = days.filter((d) => d.screen).map((d) => d.screen);
+  if (!answered && !focus && !screens.length) return null;
+  const secure = study.UNITS.filter((u) => study.strength(journal, u) >= 1).length;
+  const row = (label, value) => h("div", { class: "row" }, h("span", { class: "grow" }, label), h("span", {}, value));
+  return explained(HELP.learned, list(
+    answered > 0 && row("Questions answered", `${answered}, ${Math.round(sum("correct") / answered * 100)}% right`),
+    row("Lessons finished", `${Object.keys(journal.learn.done).length} of ${study.UNITS.length}`), row("Lessons that have stuck", String(secure)),
+    focus > 0 && row("Focus time", study.hours(focus)),
+    screens.length > 0 && row("Average screen time", study.hours(Math.round(screens.reduce((a, b) => a + b, 0) / screens.length)))));
 }
 
 // ---------- settings ----------
@@ -588,13 +816,18 @@ function settingsScreen() {
     list(link("How Dawnkeep works", "The tour, and a short guide to every part", guideScreen, "help")),
     section("Morning", list(
       h("label", { class: "row" }, h("span", { class: "grow" }, "New day starts at"), time),
-      stepRow("gratitude", "Gratitude"), stepRow("vision", "Hear my vision"), stepRow("still", "Stillness"),
+      stepRow("gratitude", "Gratitude"), stepRow("vision", "Hear my vision"), stepRow("still", "Stillness"), stepRow("learn", "Quick questions"),
       check("Allow a rest day", s.rest, (v) => set({ rest: v }), "One missed morning in seven won’t end your run", true))),
     section("Stillness", list(
       select("Length", s.minutes, [...new Set([1, 2, 3, 5, 10, 15, 20, 30, 45, 60, s.minutes])].sort((a, b) => a - b).map((m) => [m, `${m} min`]), (v) => set({ minutes: Number(v) })),
       soundSelect(),
+      select("Animation", s.scene, SCENES, (v) => set({ scene: v })),
       select("Bell", s.bell, [[0, "At the end"], [1, "Every minute"], [2, "Every 2 min"], [5, "Every 5 min"], [10, "Every 10 min"]], (v) => set({ bell: Number(v) })))),
     breathPicker(),
+    section("Learning", list(SUBJECTS.map((x) => check(x.title, journal.learn.subjects.includes(x.id), (on) => {
+      journal.learn.subjects = core.SUBJECT_IDS.filter((id) => (id === x.id ? on : journal.learn.subjects.includes(id)));
+      save();
+    }, "", true)), check("Sound effects", s.effects, (v) => set({ effects: v }), "", true))),
     section("App lock", list(
       link("Set up the lock", "Uses the free app Foqos and Shortcuts", lockGuide),
       check("Show “Open my apps” when I finish", s.unlock, (v) => set({ unlock: v }), "", true))),
