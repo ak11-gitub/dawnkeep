@@ -6,9 +6,13 @@ for a few minutes, then open your apps.
 
 No account, server, tracking or subscription. What you write stays on your phone.
 
+Also included: guided breathing, generated background sounds and interval bells,
+a daily priority, unlimited habits, an evening review, mood, a searchable journal,
+progress, your own affirmations, and backup or plain-text export. Light and dark.
+
 - `docs/`: the web app, with no dependencies or build step. Serve it with `python3 -m http.server -d docs`.
 - `test/`: run with `node --test test/core.test.mjs`.
-- `ios/`: a native SwiftUI version with its own app lock. Not yet compiled or tested on a device.
+- `ios/`: a simpler native SwiftUI version with its own app lock. It compiles, but hasn't been tested on a device and doesn't have the extras above.
 
 ## Real app lock
 
