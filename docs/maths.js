@@ -10,7 +10,7 @@ const power = (n) => String(n).split("").map((d) => "⁰¹²³⁴⁵⁶⁷⁸⁹
 const quadratic = (b, c) => `x²${term(b, "x")}${c === 0 ? "" : plus(c)}`;
 const factors = (a, b) => `(x${plus(a)})(x${plus(b)})`;
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
-export const fraction = (a, b) => { const g = gcd(a, b); return a === b ? "1" : `${a / g}/${b / g}`; };
+const fraction = (a, b) => { const g = gcd(a, b); return a === b ? "1" : `${a / g}/${b / g}`; };
 const dollars = (n) => `$${n.toFixed(2).replace(/\.00$/, "").replace(/\B(?=(\d{3})+(?!\d))/g, ",")}`;
 const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [20, 21, 29]];
 

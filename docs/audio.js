@@ -59,9 +59,9 @@ export function spokenPlayer({ spans, rate, voice, progress, playing, done, trou
 }
 
 /** Must be created inside a tap, or iOS keeps it silent. */
-export function createSound(kind, given) {
-  let ctx = given;
-  try { ctx ??= new (window.AudioContext ?? window.webkitAudioContext)(); } catch { return { bell() {}, stop() {}, resume() {} }; }
+export function createSound(kind) {
+  let ctx;
+  try { ctx = new (window.AudioContext ?? window.webkitAudioContext)(); } catch { return { bell() {}, stop() {}, resume() {} }; }
   audioMode("playback");
   ctx.resume?.();
   const out = ctx.createGain();
@@ -138,7 +138,7 @@ export function createSound(kind, given) {
       o.stop(t + length);
     };
     crackle();
-    if (!given) timers.push(setInterval(crackle, 380));
+    timers.push(setInterval(crackle, 380));
   } else if (kind === "bowls") {
     for (const [f, v] of [[110, 0.05], [110.5, 0.05]]) wave(f, gain(v));
     let turn = 0;
@@ -153,7 +153,7 @@ export function createSound(kind, given) {
       }
     };
     strike();
-    if (!given) timers.push(setInterval(strike, 8000));
+    timers.push(setInterval(strike, 8000));
   } else if (kind === "pink") {
     noise(false, filter("lowpass", 700, gain(0.1)));
     noise(false, filter("lowpass", 3000, gain(0.035)));

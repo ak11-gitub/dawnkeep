@@ -1,4 +1,5 @@
 // Day, streak and writing logic. No DOM, so `node --test` can check it.
+import { STARTER } from "./routine.js";
 
 export const QUESTIONS = [
   { prompt: "What matters most to you?", hint: "People, principles, anything you would protect.", lead: "This is what matters most to me." },
@@ -49,7 +50,7 @@ export const emptyJournal = () => ({
   ownLines: "",
   habits: [],
   goal: { text: "", by: "" },
-  routine: ["water", "bed", "light", "stretch", "french"],
+  routine: [...STARTER],
   loops: [],
   notes: [],
   learn: { subjects: [...SUBJECT_IDS], items: {}, done: {}, decks: [] },
@@ -146,7 +147,7 @@ export function breathAt(phases, t) {
   return { label: phases[0][0], count: phases[0][1], size: 0 };
 }
 
-export const hasWords = (d) => Boolean(d.gratitude || d.good || d.reflection || d.priority || d.mood);
+const hasWords = (d) => Boolean(d.gratitude || d.good || d.reflection || d.priority || d.mood);
 
 export function entries(journal, now, query = "") {
   const today = dayKey(now, journal.settings.startMinute), q = query.trim().toLowerCase();
@@ -206,7 +207,7 @@ function restoreLearn(value, base, { isObject, text, int }, version) {
   return {
     subjects: Array.isArray(value.subjects) ? SUBJECT_IDS.filter((id) => value.subjects.includes(id) || (id === "french" && !(version >= 3))) : base.subjects,
     items: Object.fromEntries(Object.entries(isObject(value.items) ? value.items : {}).filter(([, i]) => isObject(i) && date.test(i.due))
-      .map(([id, i]) => [id, { box: int(i.box, 0, 6, 1), due: i.due, right: int(i.right, 0, 1e6, 0), seen: int(i.seen, 0, 1e6, 0) }])),
+      .map(([id, i]) => [id, { box: int(i.box, 0, 6, 1), due: i.due }])),
     done: Object.fromEntries(Object.entries(isObject(value.done) ? value.done : {}).filter(([, d]) => date.test(d))),
     decks: (Array.isArray(value.decks) ? value.decks : []).filter((d) => isObject(d) && text(d.id) && text(d.name) && Array.isArray(d.cards)).map((d) => ({
       id: d.id, name: d.name, cards: d.cards.filter((c) => isObject(c) && text(c.id) && text(c.front) && text(c.back)).map(({ id, front, back }) => ({ id, front, back })) })),
@@ -245,7 +246,7 @@ export function restore(value) {
     goal: isObject(value.goal) ? { text: text(value.goal.text), by: /^\d{4}-\d\d-\d\d$/.test(value.goal.by) ? value.goal.by : "" } : { text: tidy(text(value.answers?.[4])), by: "" },
     routine: Array.isArray(value.routine) ? value.routine.filter((x) => typeof x === "string") : base.routine,
     loops: (Array.isArray(value.loops) ? value.loops : []).filter((l) => isObject(l) && text(l.id) && text(l.text))
-      .map((l) => ({ id: l.id, text: l.text, date: text(l.date), state: ["open", "step", "gone"].includes(l.state) ? l.state : "open", step: text(l.step) })),
+      .map((l) => ({ id: l.id, text: l.text, state: ["open", "step", "gone"].includes(l.state) ? l.state : "open", step: text(l.step) })),
     notes: (Array.isArray(value.notes) ? value.notes : []).filter((n) => isObject(n) && text(n.id) && ["thought", "letter"].includes(n.kind))
       .map((n) => ({ id: n.id, kind: n.kind, date: text(n.date), title: text(n.title), text: text(n.text), opens: text(n.opens), read: n.read === true })),
     learn: restoreLearn(value.learn, base.learn, { isObject, text, int }, value.version),

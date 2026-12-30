@@ -589,7 +589,7 @@ function windScreen() {
 
 // ---------- loops, thinking, letters, weekly review ----------
 
-const addLoop = (text) => { journal.loops.unshift({ id: newID(), text, date: todayKey(), state: "open", step: "" }); save(); };
+const addLoop = (text) => { journal.loops.unshift({ id: newID(), text, state: "open", step: "" }); save(); };
 const openLoopRows = (again) => journal.loops.filter((l) => l.state === "open").map((l) => link(l.text, "", () => loopScreen(l, again)));
 
 function loopsScreen() {
@@ -710,7 +710,7 @@ function eveningScreen() {
     section("Still on your mind?", h("p", {}, "Write it down so you don’t take it to bed. Tap one to give it a next step or let it go."),
       rows.length > 0 && list(rows), lineForm("Open loop", "Something unfinished", "Add", (t) => { const y = scrollY; addLoop(t); eveningScreen(); scrollTo(0, y); })),
     section("Tomorrow’s priority", field(day(tomorrow).priority, "Tomorrow’s priority", (v) => setDay({ priority: v.replace(/\n/g, " ") }, tomorrow), { rows: 1, placeholder: "It’ll be waiting in the morning" })),
-    list(link("Hear your vision", "A calm way to end the day", () => listen(goBack, null), "vision"), link("Wind down", "Slow breathing, then put your phone away", windScreen, "breathe")),
+    list(link("Wind down", "Slow breathing, your vision, then put your phone away", windScreen, "breathe")),
     main("Done", goBack));
 }
 
@@ -970,8 +970,7 @@ function learnScreen() {
     }))),
     section("Tools", list(
       link("Your screen time", log.screen ? `${study.hours(log.screen)} logged today` : "See what that time could teach you", screenTimeScreen, "phone"),
-      link("My cards", journal.learn.decks.length ? `${journal.learn.decks.reduce((n, d) => n + d.cards.length, 0)} cards` : "Revise anything from class", decksScreen, "cards"),
-      link("Focus", "A timer for one task", focusScreen, "focus"))));
+      link("My cards", journal.learn.decks.length ? `${journal.learn.decks.reduce((n, d) => n + d.cards.length, 0)} cards` : "Revise anything from class", decksScreen, "cards"))));
 }
 
 function subjectScreen(subject) {
@@ -1182,7 +1181,7 @@ async function boardScreen() {
     photos.length > 0 && h("div", { class: "board" }, photos.map((p, i) => h("button", { type: "button", class: "photo", "aria-label": p.caption || `Photo ${i + 1}`, onclick: () => edit(p, urls[i]) },
       h("img", { src: urls[i], alt: "" }), p.caption && h("span", {}, p.caption)))),
     !photos.length && h("div", { class: "board" }, ["A person", "A place", "Something you’re making", "How you want to feel"].map((t) => h("button", { type: "button", class: "photo blank", onclick: () => file.click() }, icon("add"), h("strong", {}, t)))),
-    photos.length < 12 ? main("Add photos", () => file.click()) : h("p", {}, "Your board is full. Remove a photo to add another."), file,
+    photos.length < 12 ? photos.length > 0 && main("Add photos", () => file.click()) : h("p", {}, "Your board is full. Remove a photo to add another."), file,
     photos.length > 0 && h("p", { class: "small" }, "Photos aren’t included in backups."));
 }
 
@@ -1275,8 +1274,7 @@ function progressScreen(shown) {
       return h("div", { class: "row" }, h("span", { class: "grow" }, x.name, h("progress", { max: "30", value: String(n), "aria-label": `${x.name}: ${n} of 30 days` })), h("span", {}, `${n} ${n === 1 ? "day" : "days"}`));
     }))),
     actions.length > 0 && section("Weekly actions", list(actions.map(([k, a]) => h("div", { class: "row" },
-      h("span", { class: "grow" }, a.text, h("span", { class: "sub" }, `Week of ${core.fromKey(k).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`)), h("span", {}, a.done ? "Done" : "Not done"))))),
-    section("Keep going", list(link("Weekly review", "Look back and choose what’s next", weeklyScreen, "week"), link("Habits", "Add or remove", habitsScreen, "check"), link("Morning routine", "What you do each day", routineScreen, "routine"))));
+      h("span", { class: "grow" }, a.text, h("span", { class: "sub" }, `Week of ${core.fromKey(k).toLocaleDateString(undefined, { day: "numeric", month: "short" })}`)), h("span", {}, a.done ? "Done" : "Not done"))))));
 }
 
 function learningProgress() {
@@ -1320,7 +1318,7 @@ function settingsScreen() {
   } });
   show("settings", {}, back(), h("h1", {}, "Settings"),
     list(link("How Dawnkeep works", "The tour, and a short guide to every part", guideScreen, "help"),
-      link("Your iPhone", "Weather, steps, timers, Reminders and the app lock", phoneScreen, "phone"), link("Morning routine", "Choose what you do each day", editRoutine, "routine"), link("One-year goal", "", goalScreen, "today")),
+      link("Your iPhone", "Weather, steps, timers, Reminders and the app lock", phoneScreen, "phone")),
     section("Morning", list(
       h("label", { class: "row" }, h("span", { class: "grow" }, "New day starts at"), time),
       stepRow("gratitude", "Gratitude"), stepRow("vision", "Hear my vision"), stepRow("still", "Stillness"), stepRow("learn", "Quick questions"),

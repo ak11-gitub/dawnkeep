@@ -17,10 +17,10 @@ test("suggests the session, routine, priority, focus, then the smaller things", 
   assert.equal(nextUp(journal({ done: true, priority: "Essay" }), at(13)).title, "Essay");
   const j = journal({ done: true, priority: "Essay", priorityDone: true });
   assert.equal(nextUp(j, at(13)).id, "clear");
-  j.loops.push({ id: "a", text: "Car", date: KEY, state: "open", step: "" });
+  j.loops.push({ id: "a", text: "Car", state: "open", step: "" });
   assert.equal(nextUp(j, at(13)).id, "loops");
-  j.learn.items = { "french-hello-0": { box: 1, due: KEY, right: 1, seen: 1 } };
-  assert.ok(["review", "loops"].includes(nextUp(j, at(13)).id));
+  j.learn.items = { "f-hello-0": { box: 1, due: KEY } };
+  assert.equal(nextUp(j, at(13)).id, "review");
 });
 
 test("offers this week's action as today's priority", () => {

@@ -39,7 +39,7 @@ test("a version 2 journal gains French, a goal and a routine", () => {
   const again = c.restore(JSON.parse(JSON.stringify(j))); assert.deepEqual([again.learn.subjects, again.goal.text, again.routine], [["maths"], "", []]);
 });
 test("loops, notes and letters survive a backup", () => {
-  const j = c.emptyJournal(); j.loops = [{ id: "1", text: "x", date: "2027-01-01", state: "step", step: "y" }]; j.notes = [{ id: "2", kind: "letter", date: "2027-01-01", title: "t", text: "secret", opens: "2028-01-01", read: false }];
+  const j = c.emptyJournal(); j.loops = [{ id: "1", text: "x", state: "step", step: "y" }]; j.notes = [{ id: "2", kind: "letter", date: "2027-01-01", title: "t", text: "secret", opens: "2028-01-01", read: false }];
   assert.deepEqual(c.restore(JSON.parse(JSON.stringify(j))), j); assert.ok(!c.toText(j, new Date(2027, 0, 2)).includes("secret"));
   assert.equal(c.daysUntil("2027-01-11", new Date(2027, 0, 1, 23)), 10); assert.equal(c.nextWeekKey("2026-12-28"), "2027-01-04");
 });

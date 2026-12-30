@@ -2,13 +2,12 @@
 import { SUBJECTS } from "./lessons.js";
 import { dayKey, fromKey } from "./core.js";
 
-export const GAPS = [0, 1, 3, 7, 14, 30, 60];
-export const LESSON_MINUTES = 5;
+const GAPS = [0, 1, 3, 7, 14, 30, 60];
+const LESSON_MINUTES = 5;
 export const UNITS = SUBJECTS.flatMap((s) => s.units.map((u) => ({ ...u, subject: s })));
 
 /** Every practisable thing in a unit. A maths skill is one item: it returns with new numbers. */
 const itemsIn = (unit) => (unit.make ? [unit.id] : (unit.words ?? unit.questions).map((_, i) => `${unit.id}-${i}`));
-const cardID = (deck, card) => `deck:${deck.id}:${card.id}`;
 
 export function shuffle(list, random = Math.random) {
   const out = [...list];
@@ -53,7 +52,7 @@ export function grade(item, right, now, startMinute) {
   const box = right ? Math.min((item?.box ?? 0) + 1, GAPS.length - 1) : 1;
   const due = fromKey(dayKey(now, startMinute));
   due.setDate(due.getDate() + GAPS[box]);
-  return { box, due: dayKey(due, 0), right: (item?.right ?? 0) + (right ? 1 : 0), seen: (item?.seen ?? 0) + 1 };
+  return { box, due: dayKey(due, 0) };
 }
 
 const live = (journal, id) => {

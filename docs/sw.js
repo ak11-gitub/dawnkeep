@@ -1,5 +1,5 @@
 // Fresh files when online, the saved copy when not.
-const CACHE = "dawnkeep-8";
+const CACHE = "dawnkeep-9";
 const FILES = ["./", "app.js", "core.js", "ui.js", "help.js", "study.js", "lessons.js", "maths.js", "french.js", "routine.js", "next.js", "phone.js", "scenes.js", "audio.js", "recording.js", "style.css", "manifest.webmanifest", "icon-180.png"];
 
 self.addEventListener("install", (e) => {

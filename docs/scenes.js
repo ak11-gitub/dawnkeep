@@ -6,13 +6,13 @@ export function createScene(kind, still) {
   const stage = (cls, ...children) => h("div", { class: `stage ${cls}`, "aria-hidden": "true" }, ...children);
   if (kind === "stars") return stars(stage, still);
   const el = kind === "ripples" ? stage("ripples", h("i"), h("i"), h("i"), h("i"))
-    : kind === "tide" ? stage("tide", h("div", { class: "basin" }, h("i"), h("i")))
-      : stage("sun-scene", h("div", { class: "orb" }));
+    : kind === "tide" ? stage("", h("div", { class: "basin" }, h("i"), h("i")))
+      : stage("", h("div", { class: "orb" }));
   return { el, draw: (size, t) => { el.style.setProperty("--s", still ? ".6" : size.toFixed(3)); el.style.setProperty("--t", still ? "0" : t.toFixed(2)); } };
 }
 
 function stars(stage, still) {
-  const canvas = h("canvas"), el = stage("stars", canvas), ctx = canvas.getContext("2d");
+  const canvas = h("canvas"), el = stage("", canvas), ctx = canvas.getContext("2d");
   const field = Array.from({ length: 130 }, (_, i) => ({ angle: i * 2.39996, far: Math.sqrt((i + 1) / 130), size: 0.7 + (i * 7 % 10) / 6, beat: i * 1.7 }));
   let drawn = false;
   return { el, draw: (size, t) => {
