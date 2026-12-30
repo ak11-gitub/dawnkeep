@@ -8,7 +8,8 @@ No account, server, tracking or subscription. What you write stays on your phone
 
 Also included: guided breathing, generated background sounds and interval bells,
 a daily priority, unlimited habits, an evening review, mood, a searchable journal,
-progress, your own affirmations, and backup or plain-text export. Light and dark.
+progress, your own affirmations, and backup or plain-text export. A guided tour and a
+short help guide explain every part. Light and dark.
 
 - `docs/`: the web app, with no dependencies or build step. Serve it with `python3 -m http.server -d docs`.
 - `test/`: run with `node --test test/core.test.mjs`.

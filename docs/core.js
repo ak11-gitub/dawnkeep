@@ -49,6 +49,7 @@ export const emptyJournal = () => ({
     startMinute: 240, minutes: 5, unlock: false, rest: true,
     steps: { gratitude: true, vision: true, still: true },
     breath: "free", sound: "none", bell: 0, rate: 90, voice: "",
+    toured: false, checklist: true, lockStep: 0,
   },
 });
 
@@ -215,6 +216,7 @@ export function restore(value) {
       steps: Object.values(steps).some(Boolean) ? steps : base.settings.steps,
       breath: oneOf(s.breath, BREATHS.map((b) => b.id), "free"), sound: oneOf(s.sound, SOUNDS.map(([id]) => id), "none"),
       bell: oneOf(s.bell, [0, 1, 2, 5, 10], 0), rate: oneOf(s.rate, [75, 90, 100, 115], 90), voice: text(s.voice),
+      toured: s.toured === true, checklist: s.checklist !== false, lockStep: int(s.lockStep, 0, 20, 0),
     },
   };
 }

@@ -1,6 +1,6 @@
 // Fresh files when online, the saved copy when not.
-const CACHE = "dawnkeep-2";
-const FILES = ["./", "app.js", "core.js", "ui.js", "audio.js", "recording.js", "style.css", "manifest.webmanifest", "icon-180.png"];
+const CACHE = "dawnkeep-3";
+const FILES = ["./", "app.js", "core.js", "ui.js", "help.js", "audio.js", "recording.js", "style.css", "manifest.webmanifest", "icon-180.png"];
 
 self.addEventListener("install", (e) => {
   self.skipWaiting();
@@ -16,7 +16,7 @@ self.addEventListener("fetch", (e) => {
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     try {
-      const fresh = await fetch(e.request, { signal: AbortSignal.timeout(4000) });
+      const fresh = await fetch(e.request.url, { cache: "no-cache", signal: AbortSignal.timeout(4000) });
       if (fresh.ok) e.waitUntil(cache.put(e.request, fresh.clone()));
       return fresh;
     } catch {

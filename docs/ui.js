@@ -21,6 +21,14 @@ const PATHS = {
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 4.5v5M9 14.5v5",
   next: "m9 5 7 7-7 7",
   back: "m15 5-7 7 7 7",
+  help: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.6 9.4a2.5 2.5 0 1 1 3.5 2.6c-.8.4-1.1.9-1.1 1.7M12 16.7v.1",
+  gratitude: "M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.4 4.2 4.2 0 0 1 19.5 10C19.5 15.400 12 20 12 20z",
+  still: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z",
+  check: "m5 12.5 4.5 4.5L19 7.5",
+  breathe: "M3 9h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 17h7",
+  evening: "M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z",
+  save: "M12 4v11M7.5 11 12 15.5 16.5 11M5 20h14",
+  lock: "M7 11V8a5 5 0 0 1 10 0v3M6 11h12v9H6z",
 };
 
 export function icon(name) {
@@ -37,14 +45,27 @@ export function icon(name) {
 export const button = (label, onclick, props = {}) => h("button", { type: "button", onclick, ...props }, label);
 export const main = (label, onclick, props = {}) => button(label, onclick, { class: "main", ...props });
 export const section = (title, ...children) => h("section", {}, title && h("h2", {}, title), ...children);
+
+/** A short explanation in a glass sheet, opened from the question mark beside a heading. */
+export function sheet(title, text, ...actions) {
+  const close = () => box.close();
+  const box = h("dialog", { class: "sheet", "aria-label": title, onclose: () => box.remove(), onclick: (e) => { if (e.target === box) close(); } },
+    h("div", {}, h("h2", {}, title), [text].flat().map((t) => h("p", {}, t)), actions, main("Got it", close)));
+  document.body.append(box);
+  box.showModal();
+}
+
+export const explained = ({ title, text }, ...children) => h("section", {}, h("div", { class: "between" }, h("h2", {}, title),
+  button(icon("help"), () => sheet(title, text), { class: "round", "aria-label": `What is ${title}?` })), ...children);
 export const list = (...rows) => h("div", { class: "list" }, ...rows);
 
 /** A row that opens another screen. */
-export const link = (title, detail, onclick) =>
-  h("button", { type: "button", class: "row", onclick }, h("span", { class: "grow" }, title, detail && h("span", { class: "sub" }, detail)), icon("next"));
+export const link = (title, detail, onclick, name) =>
+  h("button", { type: "button", class: "row", onclick }, name && h("span", { class: "badge" }, icon(name)), h("span", { class: "grow" }, title, detail && h("span", { class: "sub" }, detail)), icon("next"));
 
-export function check(title, checked, onchange, detail) {
-  const box = h("input", { type: "checkbox", checked, onchange: () => onchange(box.checked) });
+/** `toggle` draws a switch (settings); otherwise a tick (things you do). */
+export function check(title, checked, onchange, detail, toggle = false) {
+  const box = h("input", { type: "checkbox", checked, switch: toggle ? "true" : undefined, class: toggle ? "toggle" : "tick", onchange: () => onchange(box.checked) });
   return h("label", { class: "row" }, h("span", { class: "grow" }, title, detail && h("span", { class: "sub" }, detail)), box);
 }
 

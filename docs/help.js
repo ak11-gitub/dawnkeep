@@ -1,0 +1,51 @@
+// All the teaching text in one place, so the tour, the guide and the question marks agree.
+
+export const HELP = {
+  run: { title: "Mornings in a row", text: ["Each filled circle is a morning you finished. You need to complete every step for it to count.", "Missing one morning in seven won’t end your run. You can turn that off in Settings."] },
+  priority: { title: "Today’s priority", text: ["Pick the one thing that would make today a good day. If you choose it in the evening review, it’ll be waiting here in the morning."] },
+  habits: { title: "Habits", text: ["Small things you want to do most days, like a walk or ten pages. Tick them off here. They start fresh each day, and Progress counts the last 30 days."] },
+  action: { title: "This week’s one action", text: ["One step towards the goal you set for the year. It stays here until the week ends on Sunday."] },
+  voice: { title: "Your voice", text: ["Read your vision aloud once and you’ll hear yourself every morning. The recording stays on this phone.", "If you change the words, record it again."] },
+  affirmations: { title: "Affirmations", text: ["Short lines read after your vision. Write your own, or add a collection.", "If you use your own recording, say them yourself while you record."] },
+  mood: { title: "Mood, last 30 days", text: ["Taller bars are better days, from Rough to Great. A flat line means you didn’t pick a mood that day.", "After enough days, you’ll see how your mood compares on days with and without your morning."] },
+  habitCount: { title: "Habits, last 30 days", text: ["How many of the last 30 days you ticked each habit."] },
+  trouble: [
+    { title: "“The shortcut could not be found”", text: "The name has to match exactly: Dawnkeep Unlock, with a capital D and U and one space." },
+    { title: "It ran, but my apps are still locked", text: "Open Foqos and check that “disable background stops” and strict unlock are off for Morning. Then check that the shortcut stops Morning, not another profile." },
+    { title: "Nothing was locked to begin with", text: "Go back to step 3 and tap the play button in that automation. Your apps should lock straight away." },
+    { title: "I need my apps right now", text: "Open Foqos and stop the Morning profile there." },
+  ],
+};
+
+export const GUIDE = [
+  ["Your morning", [
+    { title: "What happens when I tap Begin?", text: ["You write one thing you’re grateful for, listen to your vision, then sit quietly until the timer ends. Your morning is then marked as done.", "You can turn steps off or change the length in Settings."] },
+    { title: "Can I stop halfway?", text: "Yes. Tap Leave for now. What you wrote is kept once you move past that step, but the morning won’t count until you finish." },
+    { title: "What should I do during stillness?", text: "Pray, meditate or just breathe. If you’d like a guide, choose a breathing pattern in Settings and follow the circle: it grows as you breathe in and shrinks as you breathe out." },
+    { title: "Why does a new day start at 4:00?", text: "So a late night still counts as the same day. Set it to the time your apps lock, so the two match." },
+  ]],
+  ["The rest of the day", [HELP.priority, HELP.habits, HELP.action,
+    { title: "Evening review", text: "Three short prompts to close the day, plus tomorrow’s priority. It takes about two minutes." },
+    { title: "Take a minute", text: "A breathing break of 1 to 10 minutes, whenever you want one. The time adds to your still minutes, but it doesn’t count as a morning." }]],
+  ["Your words", [HELP.voice, HELP.affirmations,
+    { title: "Where is my journal kept?", text: "Only on this phone. Nobody else can see it, and Dawnkeep can’t recover it if you delete the app. Save a backup in Settings now and then." }]],
+  ["Looking back", [HELP.run, HELP.mood,
+    { title: "Can I fix an old entry?", text: "Yes. Open it from Journal, or tap its date in Progress, then type. Changes save as you go." }]],
+];
+
+export const TOUR = [
+  { target: "#session", title: "Start here each morning", body: "These are your steps. Tap Begin, follow them in order, and your morning is done." },
+  { target: "#run", title: "See your mornings add up", body: "Each finished morning fills a circle. Tap any question mark for a short explanation." },
+  { target: "#focus", title: "Choose one thing", body: "Set a single priority for today. Habits and your weekly action are just below." },
+  { target: '[data-tab="vision"]', title: "Vision", body: "Edit the words you hear, record them in your own voice, and add affirmations." },
+  { target: '[data-tab="journal"]', title: "Journal", body: "Everything you write is kept here, and you can search it." },
+  { target: '[data-tab="progress"]', title: "Progress", body: "Your calendar, mood and habits over time." },
+];
+
+export const LOCK = [
+  { title: "Get Foqos", steps: ["Install Foqos from the App Store. It’s free.", "Open it and allow Screen Time access."], note: "Foqos does the locking. Dawnkeep tells it when to stop.", href: "https://www.foqos.app", action: "Get Foqos" },
+  { title: "Choose what gets locked", steps: ["In Foqos, create a profile named Morning.", "Choose the Manual strategy.", "Select the apps that distract you, then save."], note: "Leave out Safari, Shortcuts, Phone, Maps and anything you may need in a hurry.", href: "foqos://", action: "Open Foqos" },
+  { title: "Lock them each morning", steps: ["In Shortcuts, open Automation and tap +.", "Choose Time of Day, set your time, and repeat it every day.", "Let it run without asking.", "Add the action Start Foqos Profile and choose Morning. Leave the duration empty."], note: "Use the same time for “New day starts at” in Dawnkeep’s settings.", href: "shortcuts://", action: "Open Shortcuts" },
+  { title: "Make the unlock shortcut", steps: ["In Shortcuts, tap + to create a new shortcut, not an automation.", "Add the action Stop Foqos Profile and choose Morning.", "Name it exactly: Dawnkeep Unlock"], href: "shortcuts://create-shortcut", action: "Create a shortcut" },
+  { title: "Test it", steps: ["In Shortcuts, open your automation and tap play. Your apps should lock.", "Come back here and tap Test the unlock. They should open again."], note: "If your iPhone asks for permission, tap Allow.", href: "test", action: "Test the unlock" },
+];
