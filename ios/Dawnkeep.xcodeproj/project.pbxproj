@@ -1,0 +1,730 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		054E451A3FC50617953433CF /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07A2E7A04C64A7118A0126D /* AppModel.swift */; };
+		06B68DB20F8663FB40C84D01 /* DawnkeepShield.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F765E0082C16563FB348C6A9 /* DawnkeepShield.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		07262BC894FC005413F84F8F /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9E30A1E967FE5CC501D02AE2 /* Assets.xcassets */; };
+		18A68448218CF154C6A6085B /* Narrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AED07E2008C4AD5B486903 /* Narrator.swift */; };
+		1A5CE98E6A602E52DA95EB2E /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46924005114767E4EFE0A581 /* Dictation.swift */; };
+		1C76F19B2AB01E1FDEEE1497 /* VisionWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7280AFD2F70C2581A7DF21A /* VisionWriter.swift */; };
+		1EE4C48646FDB2B98DCD6ED5 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AF6FE90B48F3D25BCC6B7E9 /* Models.swift */; };
+		2D7FB12290363839FB706DE4 /* SealSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D28F5241145C99853DC9119 /* SealSchedule.swift */; };
+		426B96FDCEE1F427324320AF /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B49CDF8EA5EA88A828E117A /* OnboardingView.swift */; };
+		43CB6BA1F09E3DF3F8759209 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC63A8A4F3056ADAE4F6F46 /* SettingsView.swift */; };
+		4918E1E59D7BF51F79CB3AC7 /* MorningIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4188876B2CB0A6C14FC9CA7E /* MorningIntent.swift */; };
+		49BE8CBE2C99C6F18AA2AF02 /* VisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAE73C4418380AE057DC79F /* VisionView.swift */; };
+		4ADA91F5EC1CA0DA39F0DE1A /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC35B3FACCA195A004997088 /* JournalStore.swift */; };
+		52035060C508209B7E21AF28 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B5FBE5C5EA558CFCB88084 /* TodayView.swift */; };
+		530C68CE58EEE0E3D2D4E18F /* RitualClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171945166DFA99C0D157D25A /* RitualClock.swift */; };
+		5503F3879B07C31652370991 /* DawnkeepApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D91DF60BD1EF831527E69F8 /* DawnkeepApp.swift */; };
+		5D2DA2B984F92A68C89B7B8F /* RitualClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171945166DFA99C0D157D25A /* RitualClock.swift */; };
+		6867CAE3FA822C458D499E03 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B49CDF8EA5EA88A828E117A /* OnboardingView.swift */; };
+		6BDB16526B99F5D75BFBCE7B /* SealState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E13D6375BE1E57A94FB723F /* SealState.swift */; };
+		6C08D59C24F0561E3CEF21F6 /* VisionPolisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B993C6D8A16A69F2951A67C6 /* VisionPolisher.swift */; };
+		6FF70037B74CEA2EA8F80361 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07A2E7A04C64A7118A0126D /* AppModel.swift */; };
+		717771302A261D7092CDCECB /* DawnkeepApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D91DF60BD1EF831527E69F8 /* DawnkeepApp.swift */; };
+		7AFD9328506CBC6EC7079DE6 /* DawnkeepMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A0B32A0B97A32B8FC377FC03 /* DawnkeepMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		7C558D1410F3254276DD1048 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 63B5FBE5C5EA558CFCB88084 /* TodayView.swift */; };
+		7E3A9565497EE0FF8033DB75 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2AF6FE90B48F3D25BCC6B7E9 /* Models.swift */; };
+		838E596B797DC3EDE7E1F031 /* SealState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E13D6375BE1E57A94FB723F /* SealState.swift */; };
+		863191A907A1762328F282EB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 9E30A1E967FE5CC501D02AE2 /* Assets.xcassets */; };
+		8741775D0379FDF37E1D3BB6 /* Narrator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 12AED07E2008C4AD5B486903 /* Narrator.swift */; };
+		8CB8A3969AE7963CEB2D1A10 /* VisionPolisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B993C6D8A16A69F2951A67C6 /* VisionPolisher.swift */; };
+		90B12F91602607023B93D4A6 /* Sky.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A5A830C473252526BF43914 /* Sky.swift */; };
+		93DD5FA6CE81C08709256C0E /* Sky.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A5A830C473252526BF43914 /* Sky.swift */; };
+		985BE5401B687227C2A19039 /* JournalStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC35B3FACCA195A004997088 /* JournalStore.swift */; };
+		9FE4DE0965BC70822FC27A6E /* SealState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E13D6375BE1E57A94FB723F /* SealState.swift */; };
+		A32DF0109490319BCE967A55 /* Dictation.swift in Sources */ = {isa = PBXBuildFile; fileRef = 46924005114767E4EFE0A581 /* Dictation.swift */; };
+		AEA50D94799067DC065B7271 /* RitualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83546C69A0AFACFF84F2614 /* RitualView.swift */; };
+		B313F6E3B43CD144E0D0E10B /* RitualView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83546C69A0AFACFF84F2614 /* RitualView.swift */; };
+		B686DA4F9F34F04625B9AF43 /* SealSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D28F5241145C99853DC9119 /* SealSchedule.swift */; };
+		B869109B6F3DF6770281E5EF /* VisionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1CAE73C4418380AE057DC79F /* VisionView.swift */; };
+		BC41E56DE00F85C6A1752A28 /* RitualClock.swift in Sources */ = {isa = PBXBuildFile; fileRef = 171945166DFA99C0D157D25A /* RitualClock.swift */; };
+		C8FF40B96A4230CB9A768A95 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DC63A8A4F3056ADAE4F6F46 /* SettingsView.swift */; };
+		C9D120703A8C31151FDEEAE7 /* MorningMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 569DF72641163F55E1882E45 /* MorningMonitor.swift */; };
+		DBAF89C6979923F0DC375A82 /* MorningIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4188876B2CB0A6C14FC9CA7E /* MorningIntent.swift */; };
+		E2BBC3066F0F10F773540914 /* VisionWriter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B7280AFD2F70C2581A7DF21A /* VisionWriter.swift */; };
+		F7AAF067791CC1B21D69DEEF /* MorningShield.swift in Sources */ = {isa = PBXBuildFile; fileRef = E54E3901F99D63B4B4906DF1 /* MorningShield.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		F1F661CFB413C926D1269C06 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E981EE36DA170FBC9021F2E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 66320E8DAD3AC36205F2D6B9;
+			remoteInfo = DawnkeepShield;
+		};
+		F852B767AAB1EA0207D35938 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = E981EE36DA170FBC9021F2E9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 1F1FFCC3CE4F5D204692473A;
+			remoteInfo = DawnkeepMonitor;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		204C1FE483D2BFB556CAFCF9 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7AFD9328506CBC6EC7079DE6 /* DawnkeepMonitor.appex in Embed Foundation Extensions */,
+				06B68DB20F8663FB40C84D01 /* DawnkeepShield.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		12AED07E2008C4AD5B486903 /* Narrator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Narrator.swift; sourceTree = "<group>"; };
+		171945166DFA99C0D157D25A /* RitualClock.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RitualClock.swift; sourceTree = "<group>"; };
+		1CAE73C4418380AE057DC79F /* VisionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionView.swift; sourceTree = "<group>"; };
+		2A5A830C473252526BF43914 /* Sky.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sky.swift; sourceTree = "<group>"; };
+		2AF6FE90B48F3D25BCC6B7E9 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		2B49CDF8EA5EA88A828E117A /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		2D28F5241145C99853DC9119 /* SealSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SealSchedule.swift; sourceTree = "<group>"; };
+		2DC63A8A4F3056ADAE4F6F46 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		4188876B2CB0A6C14FC9CA7E /* MorningIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningIntent.swift; sourceTree = "<group>"; };
+		46924005114767E4EFE0A581 /* Dictation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Dictation.swift; sourceTree = "<group>"; };
+		569DF72641163F55E1882E45 /* MorningMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningMonitor.swift; sourceTree = "<group>"; };
+		63B5FBE5C5EA558CFCB88084 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
+		7E13D6375BE1E57A94FB723F /* SealState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SealState.swift; sourceTree = "<group>"; };
+		8D91DF60BD1EF831527E69F8 /* DawnkeepApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DawnkeepApp.swift; sourceTree = "<group>"; };
+		9E30A1E967FE5CC501D02AE2 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		A0B32A0B97A32B8FC377FC03 /* DawnkeepMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DawnkeepMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A2BD928D191629F1CBF6CE00 /* DawnkeepLite.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = DawnkeepLite.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B7280AFD2F70C2581A7DF21A /* VisionWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionWriter.swift; sourceTree = "<group>"; };
+		B993C6D8A16A69F2951A67C6 /* VisionPolisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionPolisher.swift; sourceTree = "<group>"; };
+		BC35B3FACCA195A004997088 /* JournalStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JournalStore.swift; sourceTree = "<group>"; };
+		BF13547D6C2294F9FEDAADBC /* Dawnkeep.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Dawnkeep.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E54E3901F99D63B4B4906DF1 /* MorningShield.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MorningShield.swift; sourceTree = "<group>"; };
+		E83546C69A0AFACFF84F2614 /* RitualView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RitualView.swift; sourceTree = "<group>"; };
+		F07A2E7A04C64A7118A0126D /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		F765E0082C16563FB348C6A9 /* DawnkeepShield.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = DawnkeepShield.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		87552A5E62504E869E098341 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		095FD3EC639291E3C85A0576 /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				BC35B3FACCA195A004997088 /* JournalStore.swift */,
+				2AF6FE90B48F3D25BCC6B7E9 /* Models.swift */,
+				171945166DFA99C0D157D25A /* RitualClock.swift */,
+				B7280AFD2F70C2581A7DF21A /* VisionWriter.swift */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		316FCB3A30387FAE20EB1EE1 /* Shield */ = {
+			isa = PBXGroup;
+			children = (
+				E54E3901F99D63B4B4906DF1 /* MorningShield.swift */,
+			);
+			path = Shield;
+			sourceTree = "<group>";
+		};
+		63B28DDC4564643A8AB8FEB3 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				F07A2E7A04C64A7118A0126D /* AppModel.swift */,
+				9E30A1E967FE5CC501D02AE2 /* Assets.xcassets */,
+				8D91DF60BD1EF831527E69F8 /* DawnkeepApp.swift */,
+				46924005114767E4EFE0A581 /* Dictation.swift */,
+				4188876B2CB0A6C14FC9CA7E /* MorningIntent.swift */,
+				12AED07E2008C4AD5B486903 /* Narrator.swift */,
+				2B49CDF8EA5EA88A828E117A /* OnboardingView.swift */,
+				E83546C69A0AFACFF84F2614 /* RitualView.swift */,
+				2D28F5241145C99853DC9119 /* SealSchedule.swift */,
+				7E13D6375BE1E57A94FB723F /* SealState.swift */,
+				2DC63A8A4F3056ADAE4F6F46 /* SettingsView.swift */,
+				2A5A830C473252526BF43914 /* Sky.swift */,
+				63B5FBE5C5EA558CFCB88084 /* TodayView.swift */,
+				B993C6D8A16A69F2951A67C6 /* VisionPolisher.swift */,
+				1CAE73C4418380AE057DC79F /* VisionView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		A818F991EBBDACDA0253154E /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				BF13547D6C2294F9FEDAADBC /* Dawnkeep.app */,
+				A2BD928D191629F1CBF6CE00 /* DawnkeepLite.app */,
+				A0B32A0B97A32B8FC377FC03 /* DawnkeepMonitor.appex */,
+				F765E0082C16563FB348C6A9 /* DawnkeepShield.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B8AA67F4497973249A36C5DC = {
+			isa = PBXGroup;
+			children = (
+				63B28DDC4564643A8AB8FEB3 /* App */,
+				095FD3EC639291E3C85A0576 /* Core */,
+				C7953D7319434B6E73C61001 /* Monitor */,
+				316FCB3A30387FAE20EB1EE1 /* Shield */,
+				A818F991EBBDACDA0253154E /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		C7953D7319434B6E73C61001 /* Monitor */ = {
+			isa = PBXGroup;
+			children = (
+				569DF72641163F55E1882E45 /* MorningMonitor.swift */,
+			);
+			path = Monitor;
+			sourceTree = "<group>";
+		};
+		264F286180FD4EBD8D4C40FE /* dawnkeep */ = {
+			isa = PBXGroup;
+			children = (
+				87552A5E62504E869E098341 /* Config.xcconfig */,
+			);
+			path = dawnkeep;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		1F1FFCC3CE4F5D204692473A /* DawnkeepMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B48D65DB48FDE197F17EB7E6 /* Build configuration list for PBXNativeTarget "DawnkeepMonitor" */;
+			buildPhases = (
+				9CC99B2D11530608F9E49632 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DawnkeepMonitor;
+			productName = DawnkeepMonitor;
+			productReference = A0B32A0B97A32B8FC377FC03 /* DawnkeepMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		5396C659CE7329DB9C9EEB5C /* DawnkeepLite */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FDCA697031E8B75AD43CF284 /* Build configuration list for PBXNativeTarget "DawnkeepLite" */;
+			buildPhases = (
+				F17E63AAFA41B8EEC3766793 /* Sources */,
+				0A4C39599FF7A7D3946FEB99 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DawnkeepLite;
+			productName = DawnkeepLite;
+			productReference = A2BD928D191629F1CBF6CE00 /* DawnkeepLite.app */;
+			productType = "com.apple.product-type.application";
+		};
+		66320E8DAD3AC36205F2D6B9 /* DawnkeepShield */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D4ED0785395D6DED53B2666B /* Build configuration list for PBXNativeTarget "DawnkeepShield" */;
+			buildPhases = (
+				59E46AD41B97BB9272694C10 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = DawnkeepShield;
+			productName = DawnkeepShield;
+			productReference = F765E0082C16563FB348C6A9 /* DawnkeepShield.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		D4727E54243BC229EF33B526 /* Dawnkeep */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 004504DC83ECF932E042CFE6 /* Build configuration list for PBXNativeTarget "Dawnkeep" */;
+			buildPhases = (
+				585EB1140B50CF6052403D27 /* Sources */,
+				713C17B2DCA7C447B70BB3BE /* Resources */,
+				204C1FE483D2BFB556CAFCF9 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				D174EEC394C904735CDD3676 /* PBXTargetDependency */,
+				07CACB467578CBC9B7C7028C /* PBXTargetDependency */,
+			);
+			name = Dawnkeep;
+			productName = Dawnkeep;
+			productReference = BF13547D6C2294F9FEDAADBC /* Dawnkeep.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E981EE36DA170FBC9021F2E9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					1F1FFCC3CE4F5D204692473A = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					5396C659CE7329DB9C9EEB5C = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					66320E8DAD3AC36205F2D6B9 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					D4727E54243BC229EF33B526 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 2DC6E1789BF3A4B5EBDBE64F /* Build configuration list for PBXProject "Dawnkeep" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = B8AA67F4497973249A36C5DC;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				D4727E54243BC229EF33B526 /* Dawnkeep */,
+				5396C659CE7329DB9C9EEB5C /* DawnkeepLite */,
+				1F1FFCC3CE4F5D204692473A /* DawnkeepMonitor */,
+				66320E8DAD3AC36205F2D6B9 /* DawnkeepShield */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		0A4C39599FF7A7D3946FEB99 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				07262BC894FC005413F84F8F /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		713C17B2DCA7C447B70BB3BE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				863191A907A1762328F282EB /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		585EB1140B50CF6052403D27 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6FF70037B74CEA2EA8F80361 /* AppModel.swift in Sources */,
+				717771302A261D7092CDCECB /* DawnkeepApp.swift in Sources */,
+				1A5CE98E6A602E52DA95EB2E /* Dictation.swift in Sources */,
+				4ADA91F5EC1CA0DA39F0DE1A /* JournalStore.swift in Sources */,
+				7E3A9565497EE0FF8033DB75 /* Models.swift in Sources */,
+				4918E1E59D7BF51F79CB3AC7 /* MorningIntent.swift in Sources */,
+				8741775D0379FDF37E1D3BB6 /* Narrator.swift in Sources */,
+				6867CAE3FA822C458D499E03 /* OnboardingView.swift in Sources */,
+				530C68CE58EEE0E3D2D4E18F /* RitualClock.swift in Sources */,
+				B313F6E3B43CD144E0D0E10B /* RitualView.swift in Sources */,
+				B686DA4F9F34F04625B9AF43 /* SealSchedule.swift in Sources */,
+				838E596B797DC3EDE7E1F031 /* SealState.swift in Sources */,
+				C8FF40B96A4230CB9A768A95 /* SettingsView.swift in Sources */,
+				93DD5FA6CE81C08709256C0E /* Sky.swift in Sources */,
+				7C558D1410F3254276DD1048 /* TodayView.swift in Sources */,
+				8CB8A3969AE7963CEB2D1A10 /* VisionPolisher.swift in Sources */,
+				49BE8CBE2C99C6F18AA2AF02 /* VisionView.swift in Sources */,
+				1C76F19B2AB01E1FDEEE1497 /* VisionWriter.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		59E46AD41B97BB9272694C10 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F7AAF067791CC1B21D69DEEF /* MorningShield.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		9CC99B2D11530608F9E49632 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C9D120703A8C31151FDEEAE7 /* MorningMonitor.swift in Sources */,
+				5D2DA2B984F92A68C89B7B8F /* RitualClock.swift in Sources */,
+				6BDB16526B99F5D75BFBCE7B /* SealState.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F17E63AAFA41B8EEC3766793 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				054E451A3FC50617953433CF /* AppModel.swift in Sources */,
+				5503F3879B07C31652370991 /* DawnkeepApp.swift in Sources */,
+				A32DF0109490319BCE967A55 /* Dictation.swift in Sources */,
+				985BE5401B687227C2A19039 /* JournalStore.swift in Sources */,
+				1EE4C48646FDB2B98DCD6ED5 /* Models.swift in Sources */,
+				DBAF89C6979923F0DC375A82 /* MorningIntent.swift in Sources */,
+				18A68448218CF154C6A6085B /* Narrator.swift in Sources */,
+				426B96FDCEE1F427324320AF /* OnboardingView.swift in Sources */,
+				BC41E56DE00F85C6A1752A28 /* RitualClock.swift in Sources */,
+				AEA50D94799067DC065B7271 /* RitualView.swift in Sources */,
+				2D7FB12290363839FB706DE4 /* SealSchedule.swift in Sources */,
+				9FE4DE0965BC70822FC27A6E /* SealState.swift in Sources */,
+				43CB6BA1F09E3DF3F8759209 /* SettingsView.swift in Sources */,
+				90B12F91602607023B93D4A6 /* Sky.swift in Sources */,
+				52035060C508209B7E21AF28 /* TodayView.swift in Sources */,
+				6C08D59C24F0561E3CEF21F6 /* VisionPolisher.swift in Sources */,
+				B869109B6F3DF6770281E5EF /* VisionView.swift in Sources */,
+				E2BBC3066F0F10F773540914 /* VisionWriter.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		07CACB467578CBC9B7C7028C /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 66320E8DAD3AC36205F2D6B9 /* DawnkeepShield */;
+			targetProxy = F1F661CFB413C926D1269C06 /* PBXContainerItemProxy */;
+		};
+		D174EEC394C904735CDD3676 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 1F1FFCC3CE4F5D204692473A /* DawnkeepMonitor */;
+			targetProxy = F852B767AAB1EA0207D35938 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		288F70954974A6048484EF0C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Generated/Shield.entitlements;
+				INFOPLIST_FILE = "Generated/Shield-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep.shield";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		37A78DAC38BC61B848917224 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Generated/Dawnkeep.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Generated/Dawnkeep-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SEAL";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3A3FF199E1C3370E1F7FC013 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Generated/DawnkeepLite-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep.lite";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		54730483C97D834C4D5197B8 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Generated/Shield.entitlements;
+				INFOPLIST_FILE = "Generated/Shield-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep.shield";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		5A81BDE31F977A64B579941F /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 87552A5E62504E869E098341 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		8943C19BF36020B27A97E6A8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Generated/Dawnkeep.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Generated/Dawnkeep-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SEAL";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		8FA7759327E0466EB72C089A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Generated/Monitor.entitlements;
+				INFOPLIST_FILE = "Generated/Monitor-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep.monitor";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SEAL";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		C804105EF0221EAB50CF4709 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 87552A5E62504E869E098341 /* Config.xcconfig */;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CE56E2E94384417242CF1676 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Generated/DawnkeepLite-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep.lite";
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		EA86CA697173D07498BD7AF1 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Generated/Monitor.entitlements;
+				INFOPLIST_FILE = "Generated/Monitor-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = "$(BUNDLE_PREFIX).dawnkeep.monitor";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) SEAL";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		004504DC83ECF932E042CFE6 /* Build configuration list for PBXNativeTarget "Dawnkeep" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8943C19BF36020B27A97E6A8 /* Debug */,
+				37A78DAC38BC61B848917224 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		2DC6E1789BF3A4B5EBDBE64F /* Build configuration list for PBXProject "Dawnkeep" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C804105EF0221EAB50CF4709 /* Debug */,
+				5A81BDE31F977A64B579941F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B48D65DB48FDE197F17EB7E6 /* Build configuration list for PBXNativeTarget "DawnkeepMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8FA7759327E0466EB72C089A /* Debug */,
+				EA86CA697173D07498BD7AF1 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D4ED0785395D6DED53B2666B /* Build configuration list for PBXNativeTarget "DawnkeepShield" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				288F70954974A6048484EF0C /* Debug */,
+				54730483C97D834C4D5197B8 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		FDCA697031E8B75AD43CF284 /* Build configuration list for PBXNativeTarget "DawnkeepLite" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CE56E2E94384417242CF1676 /* Debug */,
+				3A3FF199E1C3370E1F7FC013 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = E981EE36DA170FBC9021F2E9 /* Project object */;
+}
