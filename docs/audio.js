@@ -200,3 +200,18 @@ export function cue(kind) {
     });
   } catch { /* sound is optional */ }
 }
+
+export const hasFrench = () => (window.speechSynthesis?.getVoices?.() ?? []).some((v) => v.lang?.toLowerCase().startsWith("fr"));
+
+export function sayFrench(text) {
+  const synth = window.speechSynthesis;
+  if (!synth) return;
+  synth.cancel();
+  audioMode("playback");
+  const line = new SpeechSynthesisUtterance(text), voices = synth.getVoices?.() ?? [];
+  const voice = voices.find((v) => v.lang?.replace("_", "-") === "fr-FR") ?? voices.find((v) => v.lang?.toLowerCase().startsWith("fr"));
+  if (voice) line.voice = voice;
+  line.lang = voice?.lang ?? "fr-FR";
+  line.rate = 0.85;
+  synth.speak(line);
+}

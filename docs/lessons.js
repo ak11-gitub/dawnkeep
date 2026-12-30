@@ -1,10 +1,12 @@
 // Lesson content. Each question is [question, answer, wrong, wrong, wrong, why].
 // Pitched at about Year 9 to 10 in Australia. Legal Studies uses Victorian and federal law.
 import { MATHS } from "./maths.js";
+import { FRENCH } from "./french.js";
 
 const unit = (id, title, teach, questions) => ({ id, title, teach, questions });
 
 export const SUBJECTS = [
+  { id: "french", title: "French", about: "Everyday phrases, read aloud", units: FRENCH },
   { id: "maths", title: "Maths", about: "New numbers every time", units: MATHS },
   { id: "science", title: "Science", about: "Biology, chemistry and physics", units: [
     unit("s-cells", "Cells and DNA", ["Cells are the building blocks of living things. The nucleus holds DNA, and mitochondria release energy from food.", "DNA is a long molecule packed into chromosomes. A gene is a section of DNA that carries instructions, often for making a protein.", "Humans usually have 46 chromosomes in 23 pairs: one of each pair from each parent."], [

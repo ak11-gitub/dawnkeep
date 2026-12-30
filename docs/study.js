@@ -7,7 +7,7 @@ export const LESSON_MINUTES = 5;
 export const UNITS = SUBJECTS.flatMap((s) => s.units.map((u) => ({ ...u, subject: s })));
 
 /** Every practisable thing in a unit. A maths skill is one item: it returns with new numbers. */
-const itemsIn = (unit) => (unit.make ? [unit.id] : unit.questions.map((_, i) => `${unit.id}-${i}`));
+const itemsIn = (unit) => (unit.make ? [unit.id] : (unit.words ?? unit.questions).map((_, i) => `${unit.id}-${i}`));
 const cardID = (deck, card) => `deck:${deck.id}:${card.id}`;
 
 export function shuffle(list, random = Math.random) {
@@ -17,7 +17,7 @@ export function shuffle(list, random = Math.random) {
 }
 
 /** Turns an id into something to show, or null if its lesson or card no longer exists. */
-export function build(id, journal, random = Math.random) {
+export function build(id, journal, random = Math.random, audio = false) {
   if (id.startsWith("deck:")) {
     const [, deckID, cardId] = id.split(":"), deck = journal.learn.decks.find((d) => d.id === deckID), card = deck?.cards.find((c) => c.id === cardId);
     return card ? { id, from: deck.name, prompt: card.front, answer: card.back } : null;
@@ -25,10 +25,27 @@ export function build(id, journal, random = Math.random) {
   const unit = UNITS.find((u) => id === u.id || id.startsWith(`${u.id}-`));
   if (!unit) return null;
   if (unit.make) { const { q, a, wrong, why } = unit.make(random); return { id, from: unit.title, prompt: q, answer: a, options: shuffle([a, ...wrong], random), why }; }
+  if (unit.words) return phrase(id, unit, random, audio);
   const row = unit.questions[Number(id.slice(unit.id.length + 1))];
   if (!row) return null;
   const [prompt, answer, ...rest] = row;
   return { id, from: unit.title, prompt, answer, options: shuffle([answer, ...rest.slice(0, 3)], random), why: rest[3] };
+}
+
+/** The words of a phrase, without the punctuation around them. */
+export const words = (text) => text.split(" ").map((w) => w.replace(/[?!,.]/g, "")).filter(Boolean);
+
+/** One of four exercises, so the same phrase is read, heard, recalled and put together. */
+function phrase(id, unit, random, audio) {
+  const at = Number(id.slice(unit.id.length + 1)), row = unit.words[at];
+  if (!row) return null;
+  const [fr, en] = row, others = shuffle(unit.words.filter((_, i) => i !== at), random), long = words(fr).length >= 3;
+  const kinds = ["read", "recall", ...(audio ? ["listen"] : []), ...(long ? ["build", "build"] : [])], kind = kinds[Math.floor(random() * kinds.length)];
+  const base = { id, from: unit.title, say: fr, why: `${fr} = ${en}` };
+  if (kind === "build") return { ...base, prompt: `Say it in French: ${en}`, answer: words(fr).join(" "), tiles: shuffle([...words(fr), ...words(others[0][0]).slice(0, 2)], random) };
+  const pick = (n) => others.slice(0, 3).map((o) => o[n]);
+  if (kind === "recall") return { ...base, prompt: `How do you say “${en}”?`, answer: fr, options: shuffle([fr, ...pick(0)], random) };
+  return { ...base, prompt: kind === "listen" ? "What do you hear?" : fr, heard: kind === "listen", answer: en, options: shuffle([en, ...pick(1)], random) };
 }
 
 /** Right moves an item to a longer gap. Wrong brings it back tomorrow. */
@@ -66,6 +83,11 @@ export function daily(journal, now, count = 5) {
   // Everything learned and nothing due: practise the least secure items.
   if (ids.length < count) for (const [id] of Object.entries(journal.learn.items).filter(([id]) => live(journal, id) && !ids.includes(id)).sort(([, a], [, b]) => a.box - b.box)) if (ids.length < count) ids.push(id);
   return ids;
+}
+
+/** A set from one subject: reviews first, then the next lesson, then the least secure. */
+export function dailyFor(journal, now, subjectID, count) {
+  return daily({ ...journal, learn: { ...journal.learn, subjects: [subjectID], decks: [] } }, now, count);
 }
 
 export const lessonItems = (unit) => (unit.make ? Array(6).fill(unit.id) : itemsIn(unit));

@@ -1,11 +1,12 @@
 import * as core from "./core.js";
 import { h, icon, button, main, section, explained, list, link, check, select, field, lineForm, choices } from "./ui.js";
 import { HELP, GUIDE, TOUR, LOCK } from "./help.js";
-import { audioMode, recordedPlayer, spokenPlayer, createSound, cue } from "./audio.js";
+import { audioMode, recordedPlayer, spokenPlayer, createSound, cue, sayFrench, hasFrench } from "./audio.js";
 import { createScene, burst } from "./scenes.js";
 import { SUBJECTS } from "./lessons.js";
 import * as study from "./study.js";
-import { saveRecording, loadRecording, deleteRecording } from "./recording.js";
+import { saveRecording, loadRecording, deleteRecording, addPhoto, loadPhotos, updatePhoto, deletePhoto, photoURL } from "./recording.js";
+import { ACTIVITIES, PRESETS, THINK, chosen, minutesIn } from "./routine.js";
 
 const { QUESTIONS, PACKS, MOODS, BREATHS, SOUNDS, SCENES } = core;
 const KEY = "dawnkeep";
@@ -131,6 +132,7 @@ function draft() {
   let text = core.compose(journal.answers);
   const keep = main("Keep this", () => {
     journal.vision = text;
+    if (!journal.goal.text) journal.goal.text = core.tidy(journal.answers[4]);
     journal.onboarded = true;
     save();
     navigator.storage?.persist?.();
@@ -176,7 +178,7 @@ function checklist() {
 }
 
 function todayScreen() {
-  const log = day(), wk = core.weekKey(now(), start()), action = journal.weeks[wk];
+  const log = day(), wk = core.weekKey(now(), start()), action = journal.weeks[wk]?.text ? journal.weeks[wk] : null;
   const run = core.streak(journal.days, now(), start(), journal.settings.rest);
   const redraw = () => { const y = scrollY; todayScreen(); scrollTo(0, y); };
 
@@ -209,24 +211,40 @@ function todayScreen() {
 
   const weekly = action
     ? list(check(action.text, action.done, (v) => { action.done = v; save(); }),
-      button("Change", () => { delete journal.weeks[wk]; save(); redraw(); }, { class: "row quiet" }))
-    : lineForm("This week’s one action", "A step towards your year", "Set", (t) => { journal.weeks[wk] = { text: t, done: false }; save(); redraw(); });
+      button("Change", () => { setWeek(wk, { text: "", done: false }); redraw(); }, { class: "row quiet" }))
+    : lineForm("This week’s one action", "A step towards your year", "Set", (t) => { setWeek(wk, { text: t, done: false }); redraw(); });
 
   const habits = journal.habits.map((x) => check(x.name, log.habits.includes(x.id), (on) =>
     setDay({ habits: day().habits.filter((id) => id !== x.id).concat(on ? x.id : []) })));
 
   const stale = Object.keys(journal.days).length >= 7 && (!journal.lastBackup || now() - core.fromKey(journal.lastBackup) > 30 * 864e5);
 
+  const steps = chosen(journal.routine), ticked = steps.filter((a) => log.routine.includes(a.id)).length;
+  const letter = journal.notes.find((n) => n.kind === "letter" && !n.read && n.opens <= todayKey());
+  const sunday = [0, 1].includes(core.dayStart(now(), start()).getDay());
+  const openLoops = journal.loops.filter((l) => l.state === "open").length;
+
   show("today", { tab: "today" }, hero,
+    letter && list(link("A letter from you has arrived", `Written ${longDate(letter.date)}`, () => letterScreen(letter), "letter")),
+    h("div", { id: "routine" }, explained(HELP.routine, h("button", { type: "button", class: "card routine", onclick: routineScreen },
+      h("span", { class: "grow" }, h("strong", {}, ticked === steps.length && steps.length ? "All done" : `${minutesIn(journal.routine)} minutes, ${steps.length} things to do`),
+        h("span", { class: "sub" }, steps.map((a) => a.title).join(", ") || "Choose what to do each morning"),
+        h("progress", { max: String(Math.max(1, steps.length)), value: String(ticked), "aria-label": `${ticked} of ${steps.length} done` })), icon("next")))),
     checklist(),
     h("div", { id: "run" }, explained({ ...HELP.run, title: run === 1 ? "1 morning in a row" : `${run} mornings in a row` }, h("div", { class: "card" }, week))),
     h("div", { id: "focus" }, explained(HELP.priority, priority)),
     explained(HELP.habits, list(...habits, link(habits.length ? "Edit habits" : "Add a habit", "", habitsScreen))),
-    explained(HELP.action, weekly),
+    explained(HELP.goal, list(link(journal.goal.text || "Set your one-year goal", journal.goal.by ? `${core.daysUntil(journal.goal.by, now())} days left` : journal.goal.text ? "Add a date to aim for" : "", goalScreen)),
+      h("p", {}, "This week’s one action"), weekly),
+    section("Reflect", list(
+      link("Evening review", log.good || log.reflection ? "Written today" : "Wins, open loops and tomorrow", eveningScreen, "evening"),
+      link("Weekly review", sunday && !journal.weeks[wk]?.wins ? "Good time for it" : "Look back, then choose next week’s action", weeklyScreen, "week"),
+      link("Open loops", openLoops ? `${openLoops} on your mind` : "Get things out of your head", loopsScreen, "loop"),
+      link("Think it through", "Five questions for a hard decision", () => thinkScreen(), "think"),
+      link("Letter to future you", "Opens on a day you choose", lettersScreen, "letter"))),
     section("Any time", list(
       link("Focus", log.focus ? `${study.hours(log.focus)} today` : "A timer for one task", focusScreen, "focus"),
       link("Take a minute", "A short breathing break", breakScreen, "breathe"),
-      link("Evening review", log.good || log.reflection ? "Written today" : "Close the day and set up tomorrow", eveningScreen, "evening"),
       stale && link("Save a backup", "Your journal only exists on this phone", backup, "save"))));
 }
 
@@ -275,6 +293,186 @@ function guideScreen() {
       h("details", { name: "guide" }, h("summary", { class: "row" }, h("span", { class: "grow" }, t), icon("next")), h("div", { class: "answer" }, [text].flat().map((p) => h("p", {}, p)))))))));
 }
 
+const setWeek = (key, patch) => { journal.weeks[key] = { text: "", done: false, wins: "", learned: "", ...journal.weeks[key], ...patch }; save(); };
+
+function goalScreen() {
+  const input = h("input", { type: "date", value: journal.goal.by, min: todayKey(), onchange: () => { journal.goal.by = input.value; save(); } });
+  show("goal", {}, back(todayScreen, "Today"), h("h1", {}, "Your one-year goal"),
+    h("p", {}, "One goal, specific enough that you’ll know when you’ve done it."),
+    field(journal.goal.text, "Your goal", (v) => { journal.goal.text = v; save(); }, { rows: 3, placeholder: "By December, I have…" }),
+    list(h("label", { class: "row" }, h("span", { class: "grow" }, "By"), input)),
+    h("p", { class: "small" }, "This doesn’t change the vision you hear. Edit that in the Vision tab."),
+    main("Done", todayScreen));
+}
+
+// ---------- morning routine ----------
+
+function routineScreen() {
+  const steps = chosen(journal.routine), done = day().routine, left = steps.filter((a) => !done.includes(a.id));
+  show("routine", {}, back(todayScreen, "Today"), h("h1", {}, "Morning routine"),
+    h("p", {}, steps.length ? `About ${minutesIn(journal.routine)} minutes. Start it for a guided run, or tick things off yourself.` : "Choose a few things to do each morning."),
+    left.length > 0 && main(left.length === steps.length ? "Start" : "Carry on", () => runRoutine(left)),
+    steps.length > 0 && list(steps.map((a) => check(a.title, done.includes(a.id), (on) => markRoutine(a.id, on), `${a.minutes} min`))),
+    list(link("Choose what’s in it", `${ACTIVITIES.length} ideas to pick from`, editRoutine, "routine")));
+}
+
+const markRoutine = (id, on) => setDay({ routine: day().routine.filter((x) => x !== id).concat(on ? id : []) });
+
+function editRoutine() {
+  const total = h("p", { "aria-live": "polite" });
+  const count = () => { total.textContent = `${journal.routine.length} chosen, about ${minutesIn(journal.routine)} minutes`; };
+  const groups = [...new Set(ACTIVITIES.map((a) => a.group))];
+  count();
+  show("routine-edit", {}, back(routineScreen, "Routine"), h("h1", {}, "Choose your morning"), total,
+    section("Start from a set", h("div", { class: "trio" }, PRESETS.map(([name, ids]) =>
+      h("button", { type: "button", class: "option", onclick: () => { journal.routine = [...ids]; save(); editRoutine(); } }, h("span", {}, name, h("span", { class: "sub" }, `${minutesIn(ids)} min`)))))),
+    groups.map((g) => section(g, list(ACTIVITIES.filter((a) => a.group === g).map((a) => check(a.title, journal.routine.includes(a.id), (on) => {
+      journal.routine = journal.routine.filter((x) => x !== a.id).concat(on ? a.id : []);
+      save();
+      count();
+    }, `${a.minutes} min. ${a.how[0]}`))))),
+    main("Done", routineScreen));
+}
+
+/** Walks through what is left, one screen each. */
+function runRoutine(queue) {
+  const [now1, ...rest] = queue;
+  const finishOne = (did) => {
+    if (did) markRoutine(now1.id, true);
+    if (rest.length) return runRoutine(rest);
+    if (journal.settings.effects) cue("done");
+    show("result", { sky: "day" }, h("div", { class: "orb rise", "aria-hidden": "true" }), h("h1", {}, "Morning routine done"),
+      h("p", {}, day().done ? "Have a good day." : journal.settings.unlock ? "Your morning session is next. It opens your apps." : "Your morning session is next."),
+      day().done ? main("Done", todayScreen) : main("Begin the session", beginRitual), !day().done && button("Later", todayScreen));
+    burst(app.querySelector(".orb"));
+  };
+  const open = {
+    breathe: () => sit({ minutes: 2, breath: "long", next: (spent) => { setDay({ seconds: day().seconds + spent }); finishOne(true); } }),
+    french: () => quiz({ ids: study.dailyFor(journal, now(), "french", 8), quit: routineScreen, next: () => finishOne(true) }),
+  }[now1.go];
+  const moves = now1.moves;
+  const label = h("p", { class: "cue", "aria-live": "polite" }), clock = h("p", { class: "clock", role: "timer" }), bar = h("progress", { max: "1", value: "0", "aria-label": "Time" });
+  let left = 0, at = -1, timer = null;
+  const nextMove = () => {
+    at++;
+    if (at >= (moves?.length ?? 1)) { stopTimer(); label.textContent = "That’s it"; if (journal.settings.effects) cue("right"); return; }
+    left = moves ? moves[at][1] : now1.minutes * 60;
+    label.textContent = moves ? moves[at][0] : "";
+    if (at && journal.settings.effects) cue("tick");
+    draw();
+  };
+  const draw = () => { clock.textContent = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`; bar.value = 1 - left / (moves ? moves[at][1] : now1.minutes * 60); };
+  const stopTimer = () => { clearInterval(timer); timer = null; };
+  const timed = h("div", { class: "card stack", hidden: true }, label, clock, bar);
+  const begin = button(moves ? "Start the moves" : `Start a ${now1.minutes} min timer`, () => {
+    begin.hidden = true;
+    timed.hidden = false;
+    nextMove();
+    timer = setInterval(() => { left--; if (left <= 0) nextMove(); else draw(); }, 1000);
+  }, { class: "second" });
+  const typed = now1.go === "priority" ? field(day().priority, "Today’s priority", (v) => setDay({ priority: v.replace(/\n/g, " ") }), { rows: 1, placeholder: "The one thing that matters" })
+    : now1.go === "loops" ? lineForm("What’s on your mind?", "One thing per line", "Add", (t) => { addLoop(t); say(`Added to open loops: ${t}`); }) : null;
+  show(`run ${now1.id}`, { sky: "first" },
+    h("p", { class: "small" }, rest.length ? `${rest.length} more after this` : "Last one"),
+    h("h1", {}, now1.title),
+    h("ul", { class: "how" }, now1.how.map((t) => h("li", {}, t))),
+    typed, !open && !typed && begin, timed,
+    open ? main("Start", open) : main("Done, next", () => finishOne(true)),
+    h("div", { class: "between" }, button("Skip", () => finishOne(false)), button("Stop here", routineScreen)));
+  cleanup = stopTimer;
+}
+
+// ---------- loops, thinking, letters, weekly review ----------
+
+const addLoop = (text) => { journal.loops.unshift({ id: newID(), text, date: todayKey(), state: "open", step: "" }); save(); };
+const openLoopRows = (again) => journal.loops.filter((l) => l.state === "open").map((l) => link(l.text, "", () => loopScreen(l, again)));
+
+function loopsScreen() {
+  const rows = openLoopRows(loopsScreen), closed = journal.loops.filter((l) => l.state !== "open");
+  show("loops", {}, back(todayScreen, "Today"), h("h1", {}, "Open loops"),
+    h("p", {}, "Things that keep coming back to you. Write them down, then turn each one into a step or let it go."),
+    lineForm("New loop", "What keeps coming to mind?", "Add", (t) => { addLoop(t); loopsScreen(); }),
+    rows.length > 0 && list(rows),
+    closed.length > 0 && section("Closed", list(closed.slice(0, 20).map((l) => h("div", { class: "row" }, h("span", { class: "grow" }, l.text, h("span", { class: "sub" }, l.state === "step" ? `Next step: ${l.step}` : "Let go")))))));
+}
+
+function loopScreen(loop, from) {
+  let when = "today";
+  const close = (patch) => { Object.assign(loop, patch); save(); from(); };
+  show("loop", {}, back(from, "Back"), h("h1", {}, loop.text),
+    section("Turn it into a step", h("p", {}, "What’s the smallest thing that would move this along?"),
+      choices("Make it the priority for", [["today", "Today"], ["tomorrow", "Tomorrow"], ["none", "Neither"]], when, (v) => { when = v; }),
+      lineForm("Next step", "Email Sam to ask", "Save", (step) => {
+        if (when !== "none") setDay({ priority: step, priorityDone: false }, when === "today" ? todayKey() : core.nextKey(now(), start()));
+        close({ state: "step", step });
+      })),
+    section("Or let it go", h("p", {}, "If it isn’t yours to fix, or doesn’t matter any more, you can put it down."), button("Let it go", () => close({ state: "gone" }), { class: "second" })),
+    button("Think it through first", () => thinkScreen(loop.text)));
+}
+
+function thinkScreen(topic = "") {
+  const answers = [topic, "", "", "", ""];
+  let i = 0;
+  const ask = () => {
+    const { ask: q, hint } = THINK[i];
+    const next = main(i === THINK.length - 1 ? "Finish" : "Next", () => { i++; if (i < THINK.length) ask(); else end(); }, { disabled: !answers[i].trim() });
+    show(`think t${i}`, {}, back(todayScreen, "Today"), h("div", {}, h("div", { class: "steps", "aria-hidden": "true" }, THINK.map((_, j) => h("span", { class: j <= i ? "on" : "" }))), h("p", { class: "small" }, `Question ${i + 1} of ${THINK.length}`)),
+      h("h1", {}, q), h("p", {}, hint), field(answers[i], q, (v) => { answers[i] = v; next.disabled = !v.trim(); }, { rows: 4, placeholder: "Write or speak" }), next,
+      i > 0 && button("Previous question", () => { i--; ask(); }));
+  };
+  const end = () => {
+    const step = answers[4].trim().replace(/\n/g, " ");
+    journal.notes.unshift({ id: newID(), kind: "thought", date: todayKey(), title: answers[0].trim(), text: THINK.map((t, j) => `${t.ask}\n${answers[j].trim()}`).join("\n\n"), opens: "", read: true });
+    const loop = journal.loops.find((l) => l.state === "open" && l.text === topic);
+    if (loop) Object.assign(loop, { state: "step", step });
+    save();
+    show("think", {}, back(todayScreen, "Today"), h("h1", {}, "Your next step"), h("div", { class: "card" }, h("p", { class: "back" }, step)),
+      h("p", {}, "The whole thing is saved in your journal."),
+      main("Make it today’s priority", () => { setDay({ priority: step, priorityDone: false }); todayScreen(); }), button("Just save it", todayScreen));
+  };
+  ask();
+}
+
+function lettersScreen() {
+  const letters = journal.notes.filter((n) => n.kind === "letter");
+  let text = "", months = 12;
+  const send = main("Seal it", () => {
+    const d = now();
+    d.setMonth(d.getMonth() + months);
+    const opens = core.dayKey(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12), 0);
+    journal.notes.unshift({ id: newID(), kind: "letter", date: todayKey(), title: "Letter to future you", text: text.trim(), opens, read: false });
+    save();
+    say(`Sealed until ${longDate(opens)}.`);
+    lettersScreen();
+  }, { disabled: true });
+  show("letters", {}, back(todayScreen, "Today"), h("h1", {}, "Letter to future you"),
+    h("p", {}, "What do you want to remember about now? What do you hope is true by then? It stays sealed until the day arrives."),
+    field("", "Your letter", (v) => { text = v; send.disabled = !v.trim(); }, { rows: 6, placeholder: "Dear me," }),
+    choices("Open it in", [[1, "1 month"], [6, "6 months"], [12, "1 year"]], months, (v) => { months = v; }), send,
+    letters.length > 0 && section("Your letters", list(letters.map((n) => (n.opens <= todayKey()
+      ? link(`Written ${longDate(n.date)}`, "Open to read", () => letterScreen(n), "letter")
+      : h("div", { class: "row" }, h("span", { class: "grow" }, `Sealed until ${longDate(n.opens)}`, h("span", { class: "sub" }, `${core.daysUntil(n.opens, now())} days to go`))))))));
+}
+
+function letterScreen(note) {
+  note.read = true;
+  save();
+  show("letter", {}, back(todayScreen, "Today"), h("h1", {}, "From you"), h("p", {}, longDate(note.date)), h("div", { class: "card reading" }, note.text.split(/\n+/).map((p) => h("p", {}, p))));
+}
+
+function weeklyScreen() {
+  const wk = core.weekKey(now(), start()), next = core.nextWeekKey(wk), week = () => journal.weeks[wk] ?? {};
+  const days = core.recentDays(7, now(), start()).map(({ key }) => day(key)), count = (f) => days.filter(f).length;
+  show("weekly", {}, back(todayScreen, "Today"), h("h1", {}, "Weekly review"),
+    list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)]].map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, `${label}, last 7 days`), h("strong", {}, String(n))))),
+    week().text && list(check(week().text, week().done, (v) => setWeek(wk, { done: v }), "This week’s one action")),
+    section("What went well this week?", field(week().wins ?? "", "What went well this week?", (v) => setWeek(wk, { wins: v }), { placeholder: "Two or three wins" })),
+    section("What did you learn?", field(week().learned ?? "", "What did you learn?", (v) => setWeek(wk, { learned: v }), { placeholder: "Something to do more of, or less of" })),
+    journal.goal.text && h("p", {}, `Your goal: ${journal.goal.text}`),
+    section("Next week’s one action", field(journal.weeks[next]?.text ?? "", "Next week’s one action", (v) => setWeek(next, { text: v.replace(/\n/g, " "), done: false }), { rows: 1, placeholder: "One step towards your goal" })),
+    main("Done", todayScreen));
+}
+
 function habitsScreen() {
   show("habits", {}, back(todayScreen, "Today"), h("h1", {}, "Habits"),
     h("p", {}, "Small things you want to do most days. Add as many as you like."),
@@ -291,11 +489,15 @@ const moodPicker = (key = todayKey(), legend = "How are you?") => choices(legend
 
 function eveningScreen() {
   const key = todayKey(), tomorrow = core.nextKey(now(), start());
+  const rows = openLoopRows(eveningScreen);
   show("evening", {}, back(todayScreen, "Today"), h("h1", {}, "Evening review"),
     moodPicker(key, "How was today?"),
     section("What went well?", field(day(key).good, "What went well?", (v) => setDay({ good: v }, key), { placeholder: "Three small things is plenty" })),
     section("What stayed with you?", field(day(key).reflection, "What stayed with you?", (v) => setDay({ reflection: v }, key), { placeholder: "Anything you want to remember or put down" })),
+    section("Still on your mind?", h("p", {}, "Write it down so you don’t take it to bed. Tap one to give it a next step or let it go."),
+      rows.length > 0 && list(rows), lineForm("Open loop", "Something unfinished", "Add", (t) => { const y = scrollY; addLoop(t); eveningScreen(); scrollTo(0, y); })),
     section("Tomorrow’s priority", field(day(tomorrow).priority, "Tomorrow’s priority", (v) => setDay({ priority: v.replace(/\n/g, " ") }, tomorrow), { rows: 1, placeholder: "It’ll be waiting in the morning" })),
+    list(link("Hear your vision", "A calm way to end the day", () => listen(eveningScreen, null), "vision")),
     main("Done", todayScreen));
 }
 
@@ -333,6 +535,8 @@ function gratitude(done, head) {
 async function listen(done, head) {
   let recording = null;
   try { recording = await loadRecording(); } catch { /* fall back to the system voice */ }
+  let photos = [];
+  try { photos = (await loadPhotos()).map((p) => ({ url: photoURL(p), caption: p.caption })); } catch { /* no board */ }
   const spans = [];
   const text = h("div", { class: "script" }, core.script(journal).map((p) =>
     h("p", {}, p.flatMap((s) => { const el = h("span", {}, s); spans.push(el); return [el, " "]; }))));
@@ -347,13 +551,23 @@ async function listen(done, head) {
     done: () => { control.replaceWith(main("Next", () => done())); bar.value = 1; skip.hidden = true; help.textContent = ""; },
     trouble: (message) => { help.textContent = message; skip.hidden = false; },
   });
-  show("ritual", { sky: SKIES.vision }, head, h("h1", { class: "hidden" }, "Your vision"), text, h("div", { class: "dock" }, bar, help, control, skip, leave()));
-  cleanup = player.stop;
+  const slides = slideshow(photos);
+  show("ritual", { sky: SKIES.vision }, head, h("h1", { class: "hidden" }, "Your vision"), slides.el, text, h("div", { class: "dock" }, bar, help, control, skip, leave()));
+  cleanup = () => { player.stop(); slides.stop(); };
 }
 
-function sit({ minutes, next, head }) {
+/** Your vision board, one picture at a time, while you listen. */
+function slideshow(photos) {
+  if (!photos.length) return { el: null, stop() {} };
+  const pictures = photos.map((p, i) => h("img", { src: p.url, alt: p.caption, class: i ? "" : "shown" }));
+  let at = 0;
+  const timer = setInterval(() => { pictures[at].classList.remove("shown"); at = (at + 1) % pictures.length; pictures[at].classList.add("shown"); }, 6000);
+  return { el: h("div", { class: "slides" }, pictures), stop: () => { clearInterval(timer); photos.forEach((p) => URL.revokeObjectURL(p.url)); } };
+}
+
+function sit({ minutes, next, head, breath: guide = journal.settings.breath }) {
   const { sound: kind, bell } = journal.settings;
-  const total = minutes * 60, breath = BREATHS.find((b) => b.id === journal.settings.breath);
+  const total = minutes * 60, breath = BREATHS.find((b) => b.id === guide);
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const sound = createSound(kind);
   let elapsed = 0, last = performance.now(), wake = null, over = false, rung = 0, frame, spoken = "";
@@ -446,7 +660,7 @@ function quiz({ ids, head, next, quit }) {
   const sound = (kind) => { if (journal.settings.effects) cue(kind); };
   const ask = () => {
     if (i >= queue.length) return next({ right, total: firsts - missed });
-    const { id, again } = queue[i], item = study.build(id, journal);
+    const { id, again } = queue[i], item = study.build(id, journal, Math.random, hasFrench());
     if (!item) { missed++; i++; return ask(); }
     const mark = (ok) => {
       const { answered, correct } = day();
@@ -458,18 +672,19 @@ function quiz({ ids, head, next, quit }) {
     const forward = main(i === queue.length - 1 ? "Finish" : "Next", () => { i++; ask(); });
     const feedback = h("div", { class: "feedback", role: "status" });
     const settle = (ok, text) => {
+      if (item.say) sayFrench(item.say);
       forward.textContent = i === queue.length - 1 ? "Finish" : "Next";
       feedback.replaceChildren(h("div", { class: `card ${ok ? "good" : "bad"}` }, h("h2", {}, ok ? "That’s right" : "Not quite"), text && h("p", {}, text)), forward);
       forward.focus({ preventScroll: true });
       feedback.scrollIntoView({ block: "nearest" });
     };
-    const options = item.options
+    const judge = (ok) => { mark(ok); settle(ok, item.say ? item.why : ok ? item.why : `The answer is ${item.answer.replace(/\.$/, "")}. ${item.why}`); };
+    const options = item.tiles ? tiles(item, judge) : item.options
       ? h("div", { class: "options" }, item.options.map((o) => h("button", { type: "button", class: "option", onclick: (e) => {
         const ok = o === item.answer;
         for (const b of options.children) { b.disabled = true; if (b.dataset.answer === item.answer) b.classList.add("right"); }
         if (!ok) e.currentTarget.classList.add("wrong");
-        mark(ok);
-        settle(ok, ok ? item.why : `The answer is ${item.answer.replace(/\.$/, "")}. ${item.why}`);
+        judge(ok);
       }, "data-answer": o }, o)))
       : h("div", { class: "options" }, main("Show the answer", () => {
         options.replaceChildren(h("div", { class: "card flip" }, h("p", { class: "back" }, item.answer)),
@@ -478,9 +693,33 @@ function quiz({ ids, head, next, quit }) {
       }));
     const bar = h("progress", { max: String(queue.length), value: String(i), "aria-label": `Question ${i + 1} of ${queue.length}` });
     show(`quiz q${i}`, { sky: head ? SKIES.learn : "" }, head, head ? bar : h("div", { class: "between" }, bar, button("Stop", quit)),
-      h("p", { class: "small" }, again ? `One more try: ${item.from}` : item.from), h("h1", {}, item.prompt), options, feedback, head && leave());
+      h("p", { class: "small" }, again ? `One more try: ${item.from}` : item.from), h("h1", { lang: item.say === item.prompt ? "fr" : undefined }, item.prompt),
+      (item.heard || item.say === item.prompt) && h("button", { type: "button", class: "second", onclick: () => sayFrench(item.say) }, icon("sound"), "Play it"),
+      options, feedback, head && leave());
+    if (item.heard) sayFrench(item.say);
   };
   if (ids.length) ask(); else next({ right: 0, total: 0 });
+}
+
+/** Tap words to put a phrase in order. Tap again to take one back. */
+function tiles(item, judge) {
+  const picked = [], line = h("div", { class: "line", "aria-live": "polite", "aria-label": "Your answer" }), pool = h("div", { class: "pool" });
+  const submit = main("Check", () => {
+    const ok = picked.map((b) => b.textContent).join(" ") === item.answer;
+    [...line.children, ...pool.children].forEach((b) => { b.disabled = true; });
+    line.classList.add(ok ? "right" : "wrong");
+    submit.remove();
+    judge(ok);
+  }, { disabled: true });
+  item.tiles.forEach((word) => {
+    const tile = h("button", { type: "button", class: "tile", lang: "fr", onclick: () => {
+      const at = picked.indexOf(tile);
+      if (at < 0) { picked.push(tile); line.append(tile); } else { picked.splice(at, 1); pool.append(tile); }
+      submit.disabled = !picked.length;
+    } }, word);
+    pool.append(tile);
+  });
+  return h("div", { class: "options" }, line, pool, submit);
 }
 
 function resultScreen({ right, total }, unit) {
@@ -534,6 +773,9 @@ function lessonScreen(unit) {
   const subject = SUBJECTS.find((s) => s.units.some((u) => u.id === unit.id));
   show("lesson", {}, back(() => subjectScreen(subject), subject.title), h("h1", {}, unit.title),
     h("ol", { class: "teach" }, unit.teach.map((t, i) => h("li", { class: "card" }, h("span", { class: "badge" }, String(i + 1)), h("p", {}, t)))),
+    unit.words && section("Tap to hear", list(unit.words.map(([fr, en]) => h("button", { type: "button", class: "row", onclick: () => sayFrench(fr) },
+      h("span", { class: "grow" }, h("span", { lang: "fr" }, fr), h("span", { class: "sub" }, en)), icon("sound"))))),
+    unit.words && !hasFrench() && h("p", { class: "small" }, "No French voice was found on this device, so listening questions are off. On iPhone, look for Spoken Content in Settings > Accessibility to add one."),
     main("Practise", () => practise(study.lessonItems(unit), unit)));
 }
 
@@ -680,6 +922,7 @@ async function visionScreen() {
   show("vision", { tab: "vision" }, h("h1", {}, "Vision"),
     h("p", {}, "The words you hear each morning. Tap to edit."),
     h("div", { class: "reading" }, field(journal.vision, "Your vision", (v) => { journal.vision = v; save(); }, { rows: 8 })),
+    explained(HELP.board, list(link("Open your vision board", "Photos of what you’re working towards", boardScreen))),
     explained(HELP.voice, status, record,
       has && button("Use the system voice", async () => {
         try { await deleteRecording(); hasVoice = false; } catch { say("The recording couldn’t be removed."); }
@@ -688,6 +931,33 @@ async function visionScreen() {
     explained(HELP.affirmations, list(link("Choose affirmations", chosen || (journal.ownLines.trim() ? "Your own" : "None chosen"), affirmationsScreen))),
     !has && section("System voice", voiceControls()));
   cleanup = () => { left = true; if (recorder?.state === "recording") recorder.stop(); };
+}
+
+async function boardScreen() {
+  let photos = [];
+  try { photos = await loadPhotos(); } catch { say("Photos can’t be saved in this browser."); }
+  const urls = photos.map(photoURL);
+  const file = h("input", { type: "file", accept: "image/*", multiple: true, hidden: true, onchange: async () => {
+    const picked = [...file.files].slice(0, Math.max(0, 12 - photos.length));
+    let failed = 0;
+    for (const f of picked) { try { await addPhoto(f); } catch { failed++; } }
+    if (failed) say(failed === 1 ? "One photo couldn’t be added." : `${failed} photos couldn’t be added.`);
+    else if (picked.length < file.files.length) say("A board holds 12 photos, so only the first few were added.");
+    boardScreen();
+  } });
+  const edit = (p, url) => {
+    let caption = p.caption;
+    show("picture", {}, back(boardScreen, "Board"), h("h1", {}, "Photo"), h("img", { class: "large", src: url, alt: p.caption }),
+      field(caption, "What does this stand for?", (v) => { caption = v; }, { rows: 1 }),
+      main("Save", async () => { try { await updatePhoto({ ...p, caption: caption.trim() }); } catch { say("That couldn’t be saved."); } boardScreen(); }),
+      button("Remove this photo", async () => { try { await deletePhoto(p.id); } catch { say("That couldn’t be removed."); } boardScreen(); }));
+  };
+  show("vision-board", {}, back(visionScreen, "Vision"), h("h1", {}, "Vision board"),
+    h("p", {}, "Choose photos that remind you what you’re working towards. They play while you listen to your vision, and never leave this phone."),
+    photos.length > 0 && h("div", { class: "board" }, photos.map((p, i) => h("button", { type: "button", class: "photo", "aria-label": p.caption || `Photo ${i + 1}`, onclick: () => edit(p, urls[i]) },
+      h("img", { src: urls[i], alt: "" }), p.caption && h("span", {}, p.caption)))),
+    photos.length < 12 ? main("Add photos", () => file.click()) : h("p", {}, "Your board is full. Remove a photo to add another."), file,
+    photos.length > 0 && h("p", { class: "small" }, "Photos aren’t included in backups."));
 }
 
 function voiceControls() {
@@ -725,7 +995,13 @@ function journalScreen() {
   };
   const search = h("input", { type: "search", "aria-label": "Search your journal", placeholder: "Search", oninput: () => { limit = 60; fill(search.value); } });
   fill("");
-  show("journal", { tab: "journal" }, h("h1", {}, "Journal"), h("p", {}, "Everything you’ve written, newest first."), search, results);
+  show("journal", { tab: "journal" }, h("h1", {}, "Journal"), h("p", {}, "Everything you’ve written, newest first."), search, results,
+    journal.notes.some((n) => n.kind === "thought") && section("Thought through", list(journal.notes.filter((n) => n.kind === "thought").map((n) => link(n.title, longDate(n.date), () => noteScreen(n))))));
+}
+
+function noteScreen(note) {
+  show("note", {}, back(journalScreen, "Journal"), h("h1", {}, note.title), h("p", {}, longDate(note.date)), h("div", { class: "card stack" }, note.text.split(/\n\n+/).map((p) => { const [q, ...a] = p.split("\n"); return h("div", {}, h("h2", {}, q), h("p", {}, a.join("\n"))); })),
+    button("Delete this", () => { if (!confirm("Delete this note?")) return; journal.notes = journal.notes.filter((n) => n !== note); save(); journalScreen(); }));
 }
 
 function entryScreen(key, from = journalScreen, label = "Journal") {
@@ -756,7 +1032,7 @@ function progressScreen(shown) {
   const moods = h("div", { class: "moods", role: "img", "aria-label": `Mood on ${rated.length} of the last 30 days. Average: ${rated.length ? MOODS[Math.round(rated.reduce((a, d) => a + d.mood, 0) / rated.length) - 1] : "none"}` },
     recent.map((d) => { const bar = h("span", { class: d.mood ? "" : "none" }); bar.style.height = `${d.mood ? d.mood * 20 : 4}%`; return bar; }));
 
-  const actions = Object.entries(journal.weeks).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 12);
+  const actions = Object.entries(journal.weeks).filter(([, a]) => a.text).sort(([a], [b]) => (a < b ? 1 : -1)).slice(0, 12);
 
   show("progress", { tab: "progress" }, h("h1", {}, "Progress"),
     h("dl", { class: "figures" }, figure(s.run, "in a row"), figure(s.best, "best run"), figure(s.mornings, s.mornings === 1 ? "morning" : "mornings"), figure(s.minutes, "still minutes")),

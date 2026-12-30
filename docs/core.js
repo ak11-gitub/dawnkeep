@@ -35,19 +35,23 @@ export const SOUNDS = [["none", "Silence"], ["rain", "Rain"], ["waves", "Waves"]
 
 /** What you watch while you breathe. */
 export const SCENES = [["sun", "Sun"], ["ripples", "Ripples"], ["tide", "Tide"], ["stars", "Stars"]];
-export const SUBJECT_IDS = ["maths", "science", "english", "legal", "skills"];
+export const SUBJECT_IDS = ["french", "maths", "science", "english", "legal", "skills"];
 
 export const emptyDay = () => ({ gratitude: "", mood: 0, good: "", reflection: "", priority: "", priorityDone: false, habits: [], seconds: 0, done: false,
-  answered: 0, correct: 0, focus: 0, screen: 0 });
+  answered: 0, correct: 0, focus: 0, screen: 0, routine: [] });
 
 export const emptyJournal = () => ({
-  version: 2,
+  version: 3,
   answers: QUESTIONS.map(() => ""),
   vision: "",
   onboarded: false,
   packs: [],
   ownLines: "",
   habits: [],
+  goal: { text: "", by: "" },
+  routine: ["water", "bed", "light", "stretch", "french"],
+  loops: [],
+  notes: [],
   learn: { subjects: [...SUBJECT_IDS], items: {}, done: {}, decks: [] },
   days: {},
   weeks: {},
@@ -164,14 +168,19 @@ export function toText(journal, now) {
     if (d.reflection) out.push(`Reflection: ${d.reflection}`);
     out.push("");
   }
+  for (const n of journal.notes) if (n.kind === "thought" || n.read) out.push(n.date, n.title, n.text, "");
   return out.join("\n");
 }
+
+export const daysUntil = (key, now) => Math.max(0, Math.round((fromKey(key) - new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)) / 864e5));
 
 /** Monday of the current week. */
 export function weekKey(now, startMinute) {
   const d = dayStart(now, startMinute);
   return format(new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)));
 }
+
+export const nextWeekKey = (key) => { const d = fromKey(key); return format(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 7)); };
 
 /** Dictation often arrives without a capital or a full stop. */
 export function tidy(raw) {
@@ -191,11 +200,11 @@ export function script(journal) {
     .map((p) => (p.match(/[^.!?…]+[.!?…]*["”]?\s*|[.!?…]+/g) ?? [p]).map((s) => s.trim()).filter(Boolean));
 }
 
-function restoreLearn(value, base, { isObject, text, int }) {
+function restoreLearn(value, base, { isObject, text, int }, version) {
   if (!isObject(value)) return base;
   const date = /^\d{4}-\d\d-\d\d$/;
   return {
-    subjects: Array.isArray(value.subjects) ? SUBJECT_IDS.filter((id) => value.subjects.includes(id)) : base.subjects,
+    subjects: Array.isArray(value.subjects) ? SUBJECT_IDS.filter((id) => value.subjects.includes(id) || (id === "french" && !(version >= 3))) : base.subjects,
     items: Object.fromEntries(Object.entries(isObject(value.items) ? value.items : {}).filter(([, i]) => isObject(i) && date.test(i.due))
       .map(([id, i]) => [id, { box: int(i.box, 0, 6, 1), due: i.due, right: int(i.right, 0, 1e6, 0), seen: int(i.seen, 0, 1e6, 0) }])),
     done: Object.fromEntries(Object.entries(isObject(value.done) ? value.done : {}).filter(([, d]) => date.test(d))),
@@ -229,9 +238,17 @@ export function restore(value) {
       habits: (Array.isArray(d.habits) ? d.habits : []).filter((h) => typeof h === "string"),
       seconds: int(d.seconds, 0, 86400, 0), done: d.done === true,
       answered: int(d.answered, 0, 99999, 0), correct: int(d.correct, 0, 99999, 0), focus: int(d.focus, 0, 1440, 0), screen: int(d.screen, 0, 1440, 0),
+      routine: (Array.isArray(d.routine) ? d.routine : []).filter((x) => typeof x === "string"),
     }])),
-    weeks: Object.fromEntries(dated(value.weeks).map(([k, w]) => [k, { text: text(w.text), done: w.done === true }])),
-    learn: restoreLearn(value.learn, base.learn, { isObject, text, int }),
+    weeks: Object.fromEntries(dated(value.weeks).map(([k, w]) => [k, { text: text(w.text), done: w.done === true, wins: text(w.wins), learned: text(w.learned) }])),
+    // Before version 3 the goal was only the last of the five answers.
+    goal: isObject(value.goal) ? { text: text(value.goal.text), by: /^\d{4}-\d\d-\d\d$/.test(value.goal.by) ? value.goal.by : "" } : { text: tidy(text(value.answers?.[4])), by: "" },
+    routine: Array.isArray(value.routine) ? value.routine.filter((x) => typeof x === "string") : base.routine,
+    loops: (Array.isArray(value.loops) ? value.loops : []).filter((l) => isObject(l) && text(l.id) && text(l.text))
+      .map((l) => ({ id: l.id, text: l.text, date: text(l.date), state: ["open", "step", "gone"].includes(l.state) ? l.state : "open", step: text(l.step) })),
+    notes: (Array.isArray(value.notes) ? value.notes : []).filter((n) => isObject(n) && text(n.id) && ["thought", "letter"].includes(n.kind))
+      .map((n) => ({ id: n.id, kind: n.kind, date: text(n.date), title: text(n.title), text: text(n.text), opens: text(n.opens), read: n.read === true })),
+    learn: restoreLearn(value.learn, base.learn, { isObject, text, int }, value.version),
     lastBackup: text(value.lastBackup),
     settings: {
       startMinute: int(s.startMinute, 0, 1439, 240), minutes: int(s.minutes, 1, 60, 5), unlock: s.unlock === true, rest: s.rest !== false,

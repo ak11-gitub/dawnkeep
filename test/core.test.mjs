@@ -43,7 +43,7 @@ test("a version 1 journal upgrades without losing anything", () => {
     days: { "2026-12-30": { gratitude: "rain", reflection: "quiet", seconds: 300, done: true } },
     weeks: { "2026-12-28": { text: "ship", done: false } }, settings: { startMinute: 390, minutes: 10, unlock: true } };
   const j = c.restore(old);
-  assert.deepEqual([j.answers, j.vision, j.onboarded, j.packs, j.weeks], [old.answers, "V", true, ["calm"], old.weeks]);
+  assert.deepEqual([j.answers, j.vision, j.onboarded, j.packs, j.weeks["2026-12-28"].text], [old.answers, "V", true, ["calm"], "ship"]);
   assert.deepEqual(j.days["2026-12-30"], { ...c.emptyDay(), ...old.days["2026-12-30"] });
   assert.equal(j.settings.startMinute, 390); assert.equal(j.settings.minutes, 10); assert.equal(j.settings.unlock, true);
   assert.deepEqual(j.settings.steps, { gratitude: true, vision: true, still: true, learn: true });

@@ -21,7 +21,7 @@ test("the daily five mixes subjects, then puts due items first", () => {
 });
 test("every item builds, and removed ones are skipped", () => {
   const j = c.emptyJournal();
-  for (const u of s.UNITS) for (const id of s.lessonItems(u)) { const q = s.build(id, j); assert.equal(q.options.length, 4); assert.ok(q.options.includes(q.answer) && q.why); }
+  for (const u of s.UNITS) for (const id of s.lessonItems(u)) { const q = s.build(id, j); assert.ok(q.why); if (!q.tiles) { assert.equal(q.options.length, 4); assert.ok(q.options.includes(q.answer)); } }
   assert.equal(s.build("deck:x:y", j), null); assert.equal(s.build("s-cells-99", j), null); assert.equal(s.build("zzz", j), null);
 });
 test("finishing everything still gives practice", () => {
