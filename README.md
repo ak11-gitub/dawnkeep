@@ -28,7 +28,7 @@ OpenSubtitles 2018 (CC BY-SA 4.0). The phone's own voices read everything aloud.
 ## iPhone links
 
 Today suggests what to do next from the time and what's already done. Weather, a motion-sensor step counter, the icon badge
-and the share sheet need no setup. A real Clock timer, Reminders, Health steps and a wind-down mode use small shortcuts
+and the share sheet need no setup. A real Clock timer, Reminders, Health steps, Screen Time (iOS 26 or later) and a wind-down mode use small shortcuts
 you make once, following the steps in the app. The step wording hasn't been checked against every iOS version.
 
 ## Real app lock

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { emptyJournal, emptyDay, restore } from "../docs/core.js";
 import { nextUp, isEvening, leftToday, daySoFar } from "../docs/next.js";
-import { stepCounter, readSteps, readWeather, advice, shortcut, message } from "../docs/phone.js";
+import { stepCounter, readSteps, readWeather, readScreenTime, advice, shortcut, message } from "../docs/phone.js";
 import { SHORTCUTS } from "../docs/help.js";
 
 const KEY = "2026-12-30", TOMORROW = "2026-12-31"; // a Wednesday
@@ -98,4 +98,18 @@ test("old journals gain the new fields and bad ones are cleaned", () => {
   assert.equal(j.days[KEY].steps, 0);
   assert.deepEqual(j.settings.shortcuts, ["timer"]);
   assert.equal(j.settings.badge, false);
+});
+
+test("reads screen time from the shortcut, a report or a typed total", () => {
+  const r = readScreenTime("Messages (14m)\nYouTube (1h 12m)\nactivitywatch.net (2m)\nInCallService (6m)\n\u200eSafari\u200e (45s)\nEyeReliefUI (3m)\nYouTube (8m)\ncom.slickdeals.mobile (5m)");
+  assert.deepEqual(r, { total: 106, apps: [["YouTube", 80], ["Messages", 14], ["Phone", 6], ["mobile", 5], ["Safari", 1]] });
+  assert.deepEqual(readScreenTime("Messages (14 min)Podcasts (1 hr, 2 min)"), { total: 76, apps: [["Podcasts", 62], ["Messages", 14]] });
+  assert.deepEqual(readScreenTime("3h 42m"), { total: 222, apps: [] });
+  assert.deepEqual(readScreenTime("Yesterday\n3h 42m\nMOST USED\nInstagram\n1h 2m\nMaps\n9m"), { total: 222, apps: [] });
+  assert.equal(readScreenTime("A (20h)\nB (20h)").total, 1440);
+  for (const bad of ["", "hello", "5432", "I am (very) tired", "12 May", "example.com (20m)", "0m"]) assert.equal(readScreenTime(bad), null, bad);
+});
+test("app names survive a backup, and bad ones are dropped", () => {
+  const j = restore({ vision: "x", days: { [KEY]: { screen: 80, apps: [["YouTube", 80], ["", 3], ["X"], "no", ["Y", 9999]] } } });
+  assert.deepEqual(j.days[KEY].apps, [["YouTube", 80]]);
 });

@@ -41,7 +41,7 @@ export const GUIDE = [
     { title: "Take a minute", text: "A breathing break of 1 to 10 minutes, whenever you want one. The time adds to your still minutes, but it doesn’t count as a morning." }]],
   ["Learning", [HELP.subjects, HELP.words, HELP.listening,
     { title: "Why questions before my apps open?", text: "It’s a small swap: a minute of practice in the moment you’d usually start scrolling. Turn it off in Settings if you’d rather not." },
-    { title: "Your screen time", text: "Enter yesterday’s total from Settings > Screen Time to see how many lessons would have fitted, and what trading a few minutes a day adds up to." },
+    { title: "Your screen time", text: "See where the time on your phone goes, how it changes from week to week, and how many lessons would have fitted. Connect it with a small shortcut, or enter the total yourself." },
     { title: "My cards", text: "Make your own flashcards for any subject, or paste a set exported from Quizlet or Anki. They join your daily reviews." },
     { title: "Focus", text: "A timer for one task. It logs your minutes in Progress and keeps running if your phone locks." }]],
   ["Your iPhone", [HELP.phone,
@@ -74,6 +74,8 @@ export const SHORTCUTS = [
     steps: ["Tap Create a shortcut below, then search for Add New Reminder and add it.", "Tap the Reminder text, then choose Shortcut Input.", "Name it exactly: Dawnkeep Remind"], after: "Open Reminders. You should see “Test from Dawnkeep”.", ready: "Look for Add to Reminders under your priority (Remind me) and in Open loops." },
   { id: "steps", name: "Dawnkeep Steps", icon: "steps", title: "Steps from Health", about: "Bring today’s step count into your progress",
     steps: ["Tap Create a shortcut below, then add Find Health Samples. Set Type to Steps and Start Date to is today.", "Add Calculate Statistics and set it to Sum.", "Add Copy to Clipboard.", "Name it exactly: Dawnkeep Steps"], after: "Allow access to Health if asked. Then come back and tap Paste my steps.", ready: "You can update your steps here, or from the evening review." },
+  { id: "screen", name: "Dawnkeep Screen Time", icon: "phone", title: "Screen Time", about: "Bring in your daily total and most-used apps. Needs iOS 26 or later",
+    steps: ["Tap Create a shortcut below, then add Get App & Website Activity. Set it to yesterday, or to today if that’s all it offers.", "Add Text. Tap in the box, choose the activity from the step above, then tap it again and pick Description.", "Add Copy to Clipboard.", "Name it exactly: Dawnkeep Screen Time"], after: "Allow access if asked. Then come back and tap Paste my screen time.", ready: "You’ll find it in Learn, under Your screen time. Update it once a day." },
   { id: "wind", name: "Dawnkeep Wind Down", icon: "evening", title: "Wind down in one tap", about: "Dim the screen and silence your phone at night",
     steps: ["Tap Create a shortcut below, then add Set Focus. Choose Sleep or Do Not Disturb, and turn it on.", "Add Set Brightness and drag it low.", "Add anything else you like, such as Set Volume.", "Name it exactly: Dawnkeep Wind Down"], after: "Your screen should dim. You can undo it in Control Centre.", ready: "You’ll find it at the end of the evening review." },
 ];

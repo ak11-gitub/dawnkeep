@@ -104,6 +104,34 @@ export function readSteps(text) {
   return n > 0 && n < 200000 ? n : 0;
 }
 
+// ---------- screen time ----------
+
+const SPAN = /^(?:(\d+)\s*(?:hours?|hrs?|h))?[\s,]*(?:(\d+)\s*(?:minutes?|mins?|m))?[\s,]*(?:(\d+)\s*(?:seconds?|secs?|s))?$/i;
+const OVERLAYS = ["EyeReliefUI", "User Authentication", "AuthenticationServicesUI", "ServicesPaymentAngel", "BusinessActionSheet", "ScreenTimeUnlock"];
+/** “1h 12m” as minutes, or null. */
+const span = (text) => { const m = SPAN.exec(text.trim()); return m && (m[1] || m[2] || m[3]) ? Number(m[1] ?? 0) * 60 + Number(m[2] ?? 0) + Number(m[3] ?? 0) / 60 : null; };
+
+/**
+ * Reads what the Screen Time shortcut copies: “Messages (14m)”, one app after another. Websites are left out,
+ * because their time is already inside the browser’s. Also accepts a total, such as “3h 42m” or text copied from the report.
+ * Returns { total, apps: [[name, minutes]] } in whole minutes, or null.
+ */
+export function readScreenTime(text) {
+  const clean = text.slice(0, 50000).replace(/[\u200e\u200f\u2066-\u2069]/g, "").replace(/\u00a0/g, " "), found = new Map();
+  let listed = false;
+  for (const [, raw, time] of clean.matchAll(/([^()\n]+?)\s*\(([^()\n]{1,30})\)/g)) {
+    const minutes = span(time), name = raw.trim().replace(/^[,;•-]\s*/, "").replace(/^com\..*\./, "").replace("InCallService", "Phone");
+    if (minutes !== null) listed = true;
+    if (minutes === null || OVERLAYS.includes(name) || /^(https?:\/\/)?[\w-]+(\.[\w-]+)+\/?$/.test(name)) continue;
+    found.set(name, (found.get(name) ?? 0) + minutes);
+  }
+  const whole = (n) => Math.min(1440, Math.round(n));
+  if (found.size) return { total: whole([...found.values()].reduce((a, b) => a + b, 0)), apps: [...found].map(([n, m]) => [n, whole(m)]).filter(([, m]) => m > 0).sort((a, b) => b[1] - a[1]).slice(0, 8) };
+  if (listed) return null; // only websites
+  const spans = (clean.match(/\d+\s*(?:hours?|hrs?|h)\b(?:[\s,]*\d+\s*(?:minutes?|mins?|m)\b)?|\d+\s*(?:minutes?|mins?|m)\b/gi) ?? []).map(span).filter((n) => n > 0);
+  return spans.length ? { total: whole(Math.max(...spans)), apps: [] } : null;
+}
+
 // ---------- icon badge ----------
 
 export const canBadge = () => "setAppBadge" in navigator && "Notification" in globalThis;

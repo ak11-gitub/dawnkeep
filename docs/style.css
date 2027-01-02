@@ -259,6 +259,11 @@ main.quiz h1 { font-size: 27px; letter-spacing: -.015em; margin-bottom: 8px; }
 .ask { display: grid; gap: 10px; margin-bottom: 20px; }
 .ask h3 { font-size: 18px; }
 
+/* screen time */
+.bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; height: 120px; align-items: end; margin-bottom: 14px; }
+.bars i { height: max(4px, calc(100% * var(--h))); border-radius: 5px; background: var(--sun); }
+.bars .none { background: var(--line); }
+
 /* today: weather, quick tools */
 .weather { font-weight: 600; min-height: 32px; margin: 2px 0 -8px; }
 .weather .icon { width: 20px; height: 20px; }

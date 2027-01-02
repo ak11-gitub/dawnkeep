@@ -555,7 +555,7 @@ function phoneScreen() {
 }
 
 function shortcutScreen(x) {
-  const ready = hasShortcut(x.id), steps = x.id === "steps";
+  const ready = hasShortcut(x.id), steps = x.id === "steps", usage = x.id === "screen";
   const finishSetup = () => { if (!ready) set({ shortcuts: [...journal.settings.shortcuts, x.id] }); };
   const saveSteps = (n) => { setDay({ steps: n }); finishSetup(); say(`${n.toLocaleString()} steps saved for today.`); goBack(); };
   const copy = async () => { try { await navigator.clipboard.writeText(x.name); say("Name copied."); } catch { say(`The name is ${x.name}.`); } };
@@ -564,13 +564,13 @@ function shortcutScreen(x) {
     try { n = phone.readSteps(await navigator.clipboard.readText()); } catch { /* not allowed, or empty */ }
     if (n) saveSteps(n); else say("There’s no step count to paste. Run the shortcut first, then tap Paste when iPhone asks.");
   };
-  const run = h("a", { class: "second", href: phone.shortcut(x.name, x.test) }, steps ? "Get today’s steps" : ready ? "Run it" : "Test it");
+  const run = h("a", { class: "second", href: phone.shortcut(x.name, x.test) }, steps ? "Get today’s steps" : usage ? "Get my screen time" : ready ? "Run it" : "Test it");
   const setup = [h("div", { class: "card" }, h("ol", {}, x.steps.map((t) => h("li", {}, t)))),
     h("a", { class: "second", href: "shortcuts://create-shortcut" }, "Create a shortcut"), button("Copy the name", copy)];
   show("shortcut", {}, back(), h("h1", {}, x.title), h("p", {}, ready ? x.ready : `${x.about}.`),
     !ready && setup, section(ready ? "" : "Then try it", run, !ready && h("p", {}, x.after),
       steps ? [main("Paste my steps", paste), lineForm("Or type your steps", "Or type them, such as 5400", "Save", (t) => { const n = phone.readSteps(t); if (n) saveSteps(n); else say("Enter a whole number of steps."); })]
-        : !ready && main("It worked", () => { finishSetup(); say(`${x.title} is ready. ${x.ready}`); phoneScreen(); })),
+        : usage ? main("Paste my screen time", () => pasteScreen(() => { finishSetup(); screenTimeScreen(); })) : !ready && main("It worked", () => { finishSetup(); say(`${x.title} is ready. ${x.ready}`); phoneScreen(); })),
     !ready && h("p", { class: "small" }, "“Shortcut could not be found” means the name doesn’t match. Check the capitals and spaces."),
     ready && button("Stop using this", () => { set({ shortcuts: journal.settings.shortcuts.filter((id) => id !== x.id) }); shortcutScreen(x); }));
 }
@@ -673,7 +673,7 @@ function weeklyScreen() {
   const days = core.recentDays(7, now(), start()).map(({ key }) => day(key)), count = (f) => days.filter(f).length;
   show("weekly", {}, back(), h("h1", {}, "Weekly review"),
     section("Last 7 days", list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)],
-      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Listening", days.some((d) => d.listened) && study.hours(days.reduce((n, d) => n + d.listened, 0))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, label), h("strong", {}, String(n)))))),
+      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Listening", days.some((d) => d.listened) && study.hours(days.reduce((n, d) => n + d.listened, 0))], ["Average screen time", days.some((d) => d.screen) && study.hours(Math.round(days.reduce((n, d) => n + d.screen, 0) / count((d) => d.screen)))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, label), h("strong", {}, String(n)))))),
     week().text && list(check(week().text, week().done, (v) => setWeek(wk, { done: v }), "This week’s one action")),
     section("What went well this week?", field(week().wins ?? "", "What went well this week?", (v) => setWeek(wk, { wins: v }), { placeholder: "Two or three wins" })),
     section("What did you learn?", field(week().learned ?? "", "What did you learn?", (v) => setWeek(wk, { learned: v }), { placeholder: "Something to do more of, or less of" })),
@@ -977,7 +977,7 @@ function learnScreen() {
         h("span", { class: "small" }, `${done} of ${s.units.length}`), icon("next"));
     }))),
     section("Tools", list(
-      link("Your screen time", log.screen ? `${study.hours(log.screen)} logged today` : "See what that time could teach you", screenTimeScreen, "phone"),
+      link("Your screen time", day(yesterday()).screen ? `${study.hours(day(yesterday()).screen)} yesterday` : hasShortcut("screen") ? "Add yesterday’s" : "See where it goes", screenTimeScreen, "phone"),
       link("My cards", journal.learn.decks.length ? `${journal.learn.decks.reduce((n, d) => n + d.cards.length, 0)} cards` : "Revise anything from class", decksScreen, "cards"))));
 }
 
@@ -1089,27 +1089,60 @@ function lessonScreen(unit) {
     main("Practise", () => practise(study.lessonItems(unit), unit)));
 }
 
+/** Yesterday is a full day, so it's the one to log unless you say otherwise. */
+let screenToday = false;
+const yesterday = () => core.recentDays(2, now(), start())[0].key;
+const screenKey = () => (screenToday ? todayKey() : yesterday());
+const saveScreen = ({ total, apps }) => setDay({ screen: total, apps }, screenKey());
+
+/** Reads what the shortcut copied. iPhone shows its own Paste button first. */
+async function pasteScreen(then) {
+  let found = null;
+  try { found = phone.readScreenTime(await navigator.clipboard.readText()); } catch { /* not allowed, or empty */ }
+  if (!found) { say("There’s no screen time to paste. Run the shortcut first, then tap Paste when iPhone asks."); return; }
+  saveScreen(found);
+  say(`${study.hours(found.total)} saved for ${screenToday ? "today so far" : "yesterday"}.`);
+  then();
+}
+
+/** Two weeks of screen time, with this week against the one before. */
+function screenTrend() {
+  const days = core.recentDays(15, now(), start()).slice(...(day().screen ? [1] : [0, 14])).map((d) => ({ ...d, minutes: day(d.key).screen })), some = days.filter((d) => d.minutes);
+  if (!some.length) return null;
+  const top = Math.max(...some.map((d) => d.minutes)), average = (list) => { const on = list.filter((d) => d.minutes); return on.length ? Math.round(on.reduce((n, d) => n + d.minutes, 0) / on.length) : 0; };
+  const week = average(days.slice(7)), before = average(days.slice(0, 7)), change = week - before;
+  return section("Last 14 days", h("div", { class: "card" },
+    h("div", { class: "bars", role: "img", "aria-label": some.map((d) => `${longDate(d.key)}: ${study.hours(d.minutes)}`).join(". ") }, days.map((d) => h("i", { class: d.minutes ? "" : "none", style: `--h: ${d.minutes / top}` }))),
+    h("p", {}, week ? `${study.hours(week)} a day this week.` : "Nothing logged this week.", week && before ? ` That’s ${change ? `${study.hours(Math.abs(change))} ${change < 0 ? "less" : "more"} than` : "the same as"} the week before.` : "")));
+}
+
 function screenTimeScreen() {
-  let minutes = day().screen, trade = 15;
-  const out = h("div", { "aria-live": "polite", class: "stack" });
+  let { screen: minutes, apps } = day(screenKey()), trade = 15;
+  const out = h("div", { "aria-live": "polite", class: "stack" }), connected = hasShortcut("screen"), setup = SHORTCUTS.find((x) => x.id === "screen");
   const left = study.nextUnits(journal), all = study.UNITS.length;
   const fill = () => {
     if (!minutes) { out.replaceChildren(); return; }
-    const n = study.lessonsIn(minutes), fits = left.slice(0, Math.min(n, 5));
+    const n = study.lessonsIn(minutes), fits = left.slice(0, Math.min(n, 5)), trend = screenTrend();
     const yearly = Math.round(trade * 365 / 60), weekly = study.lessonsIn(trade * 7);
     out.replaceChildren(
       h("div", { class: "panel glass" }, h("p", {}, `${study.hours(minutes)} is enough time for`), h("p", { class: "huge" }, n === 1 ? "1 lesson" : `${n} lessons`),
         h("p", {}, n >= all ? `That’s more than all ${all} lessons here, in one day.` : `There are ${all} here. Each takes about five minutes.`)),
-      fits.length > 0 ? section("You could have learned", list(fits.map((u) => link(u.title, SUBJECTS.find((s) => s.units.some((x) => x.id === u.id)).title, () => lessonScreen(u), "learn")))) : h("p", {}, "You’ve finished every lesson. Reviews keep them fresh."),
+      apps.length > 0 ? section("Where it went", list(apps.map(([name, m]) => h("div", { class: "row" }, h("span", { class: "grow" }, name, h("progress", { max: String(apps[0][1]), value: String(m), "aria-hidden": "true" })), h("span", {}, study.hours(m)))))) : "",
+      trend ?? "",
+      fits.length > 0 ? section("You could have learned", list(fits.map((u) => { const s = SUBJECTS.find((x) => x.units.includes(u)); return link(u.title, s.title, () => lessonScreen(u), "learn"); }))) : h("p", {}, "You’ve finished every lesson. Reviews keep them fresh."),
       h("section", {}, choices("Trade a little of it", [10, 15, 30, 60].map((m) => [m, `${m} min`]), trade, (v) => { trade = v; fill(); }),
         h("p", {}, `${trade} minutes a day is ${yearly} hours a year, or about ${weekly} lessons and reviews a week. You’d still have ${study.hours(Math.max(minutes - trade, 0))} of your screen time.`)));
   };
-  const pickTime = (label, value, options, change) => select(label, value, options, (v) => { change(Number(v)); setDay({ screen: minutes }); fill(); });
+  // A total typed by hand no longer matches the list of apps.
+  const pickTime = (label, value, options, change) => select(label, value, options, (v) => { change(Number(v)); apps = []; saveScreen({ total: minutes, apps }); fill(); });
   const hoursNow = () => Math.floor(minutes / 60);
   show("screentime", {}, back(), h("h1", {}, "Your screen time"),
-    h("p", {}, "On your iPhone, open Settings > Screen Time and enter yesterday’s total. Apple doesn’t let web apps read it for you."),
-    list(pickTime("Hours", hoursNow(), Array.from({ length: 17 }, (_, i) => [i, String(i)]), (v) => { minutes = v * 60 + minutes % 60; }),
-      pickTime("Minutes", Math.floor(minutes % 60 / 5) * 5, Array.from({ length: 12 }, (_, i) => [i * 5, String(i * 5)]), (v) => { minutes = hoursNow() * 60 + v; })),
+    connected ? [h("p", {}, "Two taps: get it, then paste it."), h("a", { class: "second", href: phone.shortcut(setup.name) }, "Get my screen time"), main("Paste my screen time", () => pasteScreen(screenTimeScreen))]
+      : list(link("Connect Screen Time", "Bring in your total and top apps with a shortcut", () => shortcutScreen(setup), "phone")),
+    choices("Which day?", [[false, "Yesterday"], [true, "Today so far"]], screenToday, (v) => { screenToday = v; screenTimeScreen(); }),
+    section("Or enter the total yourself", list(pickTime("Hours", hoursNow(), Array.from({ length: 25 }, (_, i) => [i, String(i)]), (v) => { minutes = Math.min(1440, v * 60 + minutes % 60); }),
+      pickTime("Minutes", minutes % 60, Array.from({ length: 60 }, (_, i) => [i, String(i)]), (v) => { minutes = Math.min(1440, hoursNow() * 60 + v); })),
+    h("p", { class: "small" }, "You’ll find it in Settings > Screen Time.")),
     out);
   fill();
 }
@@ -1373,14 +1406,14 @@ function learningProgress() {
   const days = core.recentDays(30, now(), start()).map(({ key }) => day(key)), sum = (name) => days.reduce((n, d) => n + d[name], 0);
   const answered = sum("answered"), focus = sum("focus"), screens = days.filter((d) => d.screen).map((d) => d.screen);
   const walked = days.filter((d) => d.steps).map((d) => d.steps);
-  if (!answered && !focus && !screens.length && !walked.length) return null;
   const secure = study.UNITS.filter((u) => study.strength(journal, u) >= 1).length;
   const row = (label, value, open) => h("button", { type: "button", class: "row", onclick: open }, h("span", { class: "grow" }, label), h("span", {}, value), icon("next"));
   return explained(HELP.learned, list(
     answered > 0 && row("Questions answered", `${answered}, ${Math.round(sum("correct") / answered * 100)}% right`, learnScreen),
     row("Lessons finished", `${study.UNITS.filter((u) => journal.learn.done[u.id]).length} of ${study.UNITS.length}`, learnScreen), row("Lessons that have stuck", String(secure), learnScreen),
     focus > 0 && row("Focus time", study.hours(focus), focusScreen),
-    screens.length > 0 && row("Average screen time", study.hours(Math.round(screens.reduce((a, b) => a + b, 0) / screens.length)), screenTimeScreen),
+    row("Average screen time", screens.length ? study.hours(Math.round(screens.reduce((a, b) => a + b, 0) / screens.length)) : "Connect", screenTimeScreen),
+    sum("listened") > 0 && row("Listening", study.hours(sum("listened")), learnScreen),
     walked.length > 0 && row("Average steps", Math.round(walked.reduce((a, b) => a + b, 0) / walked.length).toLocaleString(), () => shortcutScreen(SHORTCUTS.find((x) => x.id === "steps")))));
 }
 
@@ -1485,7 +1518,12 @@ document.addEventListener("visibilitychange", () => {
   const typing = /^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName);
   if (!document.hidden && screen === "today" && !typing) todayScreen();
 });
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) {
+  const updating = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+  // A new version that arrives while you're still on the first screen takes over at once. Otherwise it waits for next time.
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (updating && performance.now() < 15000 && trail.length < 2 && !document.querySelector("dialog") && !/^(TEXTAREA|INPUT)$/.test(document.activeElement?.tagName)) location.reload(); }, { once: true });
+}
 window.speechSynthesis?.getVoices?.(); // Starts loading the voice list.
 /** The opening screen leaves once the app is ready and the sun is up, or as soon as you tap it. */
 function openUp() {
