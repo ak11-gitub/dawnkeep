@@ -17,14 +17,14 @@ test("French entries are unique and well formed", () => {
 test("every French exercise can be answered, and only one option is right", () => {
   const j = c.emptyJournal(), kinds = new Set();
   for (const u of FRENCH) u.words.forEach(([fr, en], i) => { for (let k = 0; k < 60; k++) {
-    const q = s.build(`${u.id}-${i}`, j, Math.random, true);
+    const q = s.build(`${u.id}-${i}`, j, Math.random, () => true);
     if (q.tiles) { kinds.add("build"); const pool = [...q.tiles]; for (const w of q.answer.split(" ")) { const at = pool.indexOf(w); assert.ok(at >= 0); pool.splice(at, 1); } }
     else { kinds.add(q.heard ? "listen" : q.answer === fr ? "recall" : "read"); assert.equal(new Set(q.options).size, 4); assert.ok(q.options.includes(q.answer)); }
   } });
   assert.equal(kinds.size, 4);
-  for (let k = 0; k < 200; k++) assert.ok(!s.build("f-hello-0", j, Math.random, false).heard);
+  for (let k = 0; k < 200; k++) assert.ok(!s.build("f-hello-0", j, Math.random, () => false).heard);
 });
-test("a French-only set stays in French", () => { const ids = s.dailyFor(c.emptyJournal(), new Date(2027, 0, 1, 9), "french", 8); assert.equal(ids.length, 8); assert.ok(ids.every((id) => id.startsWith("f-"))); });
+test("a French-only set stays in French", () => { const ids = s.dailyFor(c.emptyJournal(), new Date(2027, 0, 1, 9), "french", 8); assert.equal(ids.length, 8); assert.ok(ids.every((id) => id.startsWith("fw-"))); });
 test("routines only use real activities, and timed moves match the stated minutes", () => {
   const ids = ACTIVITIES.map((a) => a.id); assert.equal(new Set(ids).size, ids.length);
   for (const [, set] of PRESETS) assert.ok(set.every((id) => ids.includes(id)) && minutesIn(set) > 0);

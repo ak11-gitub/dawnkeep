@@ -9,15 +9,21 @@ The only outside request is the optional weather forecast: turn it on and your l
 [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
 
 Also included: guided breathing, generated background sounds and interval bells,
-a guided morning routine with 17 activities, a one-year goal, a photo vision board,
+a guided morning routine with 18 activities, a one-year goal, a photo vision board,
 evening and weekly reviews, open loops, letters to your future self, habits, mood, a searchable journal,
-progress, your own affirmations, 45 short lessons with spaced review (beginner French, maths,
+progress, your own affirmations, 65 short lessons with spaced review (beginner French and Spanish, maths,
 science, English, Australian legal studies and life skills), your own flashcards, a focus timer, and backup or plain-text export. A guided tour and a
 short help guide explain every part. Light and dark.
 
 - `docs/`: the web app, with no dependencies or build step. Serve it with `python3 -m http.server -d docs`.
 - `test/`: run with `node --test test/*.test.mjs`.
 - `ios/`: a simpler native SwiftUI version with its own app lock. It compiles, but hasn't been tested on a device and doesn't have the extras above.
+
+## Languages
+
+French and Spanish are taught in two steps: the 100 most-used words in order, then short stories you listen to and mostly
+follow. Word order comes from [FrequencyWords](https://github.com/hermitdave/FrequencyWords) by Hermit Dave, built from
+OpenSubtitles 2018 (CC BY-SA 4.0). The phone's own voices read everything aloud.
 
 ## iPhone links
 

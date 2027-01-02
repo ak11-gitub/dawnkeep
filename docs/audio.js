@@ -201,17 +201,23 @@ export function cue(kind) {
   } catch { /* sound is optional */ }
 }
 
-export const hasFrench = () => (window.speechSynthesis?.getVoices?.() ?? []).some((v) => v.lang?.toLowerCase().startsWith("fr"));
+const voiceFor = (lang) => {
+  const voices = window.speechSynthesis?.getVoices?.() ?? [], home = { fr: "fr-FR", es: "es-ES" }[lang];
+  return voices.find((v) => v.lang?.replace("_", "-") === home) ?? voices.find((v) => v.lang?.toLowerCase().startsWith(lang));
+};
+export const speaks = (lang) => Boolean(voiceFor(lang));
+export const hush = () => window.speechSynthesis?.cancel();
 
-export function sayFrench(text) {
+/** Reads a phrase in its own language. `done` runs when it finishes, not when it's interrupted. */
+export function speak(text, lang, { rate = 0.85, done } = {}) {
   const synth = window.speechSynthesis;
   if (!synth) return;
   synth.cancel();
   audioMode("playback");
-  const line = new SpeechSynthesisUtterance(text), voices = synth.getVoices?.() ?? [];
-  const voice = voices.find((v) => v.lang?.replace("_", "-") === "fr-FR") ?? voices.find((v) => v.lang?.toLowerCase().startsWith("fr"));
+  const line = new SpeechSynthesisUtterance(text.replace(/[«»“”]/g, "").replaceAll(" / ", ", ")), voice = voiceFor(lang);
   if (voice) line.voice = voice;
-  line.lang = voice?.lang ?? "fr-FR";
-  line.rate = 0.85;
+  line.lang = voice?.lang ?? lang;
+  line.rate = rate;
+  if (done) line.onend = done;
   synth.speak(line);
 }

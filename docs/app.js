@@ -1,7 +1,7 @@
 import * as core from "./core.js";
 import { h, icon, button, main, section, sheet, explained, list, link, check, select, field, lineForm, choices } from "./ui.js";
 import { HELP, GUIDE, TOUR, LOCK, SHORTCUTS, NUDGE } from "./help.js";
-import { audioMode, recordedPlayer, spokenPlayer, createSound, cue, sayFrench, hasFrench } from "./audio.js";
+import { audioMode, recordedPlayer, spokenPlayer, createSound, cue, speak, speaks, hush } from "./audio.js";
 import { createScene, burst } from "./scenes.js";
 import { SUBJECTS } from "./lessons.js";
 import * as study from "./study.js";
@@ -154,7 +154,7 @@ function landing() {
       picture("today", "The Today screen, showing the morning session and what to do next")),
     part("Your words, then the world", "Say one good thing, hear your own vision, sit quietly, answer five questions. With the free app Foqos, your other apps stay locked until you’re done.", "ritual", "Breathing with the sun during stillness"),
     part("Works with your iPhone", "Weather and what to take with you. A step counter that gets you out of bed. Timers, Reminders and Health through Apple’s Shortcuts.", "phone", "The Your iPhone screen, with weather, steps and shortcuts"),
-    part("Five minutes of something better", `${study.UNITS.length} short lessons in French, maths, science, English and legal studies. Questions come back just before you’d forget them.`, "learn", "The Learn screen, with six subjects"),
+    part("Five minutes of something better", `${study.UNITS.length} short lessons in French, Spanish, maths, science, English and legal studies. Questions come back just before you’d forget them.`, "learn", "The Learn screen, with six subjects"),
     h("section", { class: "closing" }, h("h2", {}, "Free, with nothing to sign up for"),
       h("p", {}, "No account, adverts or subscription. Your journal stays on your phone, and the code is open for anyone to check."), main(ios ? "Add it to my iPhone" : "Try it in this browser", start)));
 }
@@ -249,6 +249,7 @@ function checklist() {
 const NEXT = {
   routine: ["Start", () => runRoutine(chosen(journal.routine).filter((a) => !day().routine.includes(a.id)))], priority: ["Choose it", () => prioritySheet()],
   focus: ["Start", () => focusScreen()], review: ["Review", () => practise(study.daily(journal, now()))], weekly: ["Start", () => weeklyScreen()], loops: ["Open", () => loopsScreen()],
+  story: ["Listen", () => { const { story, subject } = study.nextStory(journal); storyScreen(story, subject); }],
   evening: ["Start", () => eveningScreen()], wind: ["Wind down", () => windScreen()],
 };
 
@@ -468,7 +469,9 @@ function runRoutine(queue) {
       day().done ? main("Done", todayScreen) : main("Begin the session", beginRitual), !day().done && button("Later", todayScreen));
     burst(app.querySelector(".orb"));
   };
+  const tale = now1.go === "story" && study.nextStory(journal);
   const open = {
+    story: () => (tale ? storyScreen(tale.story, tale.subject, { next: () => finishOne(true), quit: routineScreen }) : languageScreen(SUBJECTS[0])),
     steps: () => walkSteps({ goal: now1.steps, next: () => finishOne(true), quit: routineScreen }),
     breathe: () => sit({ minutes: 2, breath: "long", next: (spent) => { setDay({ seconds: day().seconds + spent }); finishOne(true); } }),
     french: () => quiz({ ids: study.dailyFor(journal, now(), "french", 8), quit: routineScreen, next: () => finishOne(true) }),
@@ -670,7 +673,7 @@ function weeklyScreen() {
   const days = core.recentDays(7, now(), start()).map(({ key }) => day(key)), count = (f) => days.filter(f).length;
   show("weekly", {}, back(), h("h1", {}, "Weekly review"),
     section("Last 7 days", list([["Mornings done", count((d) => d.done)], ["Priorities done", count((d) => d.priorityDone)], ["Questions answered", days.reduce((n, d) => n + d.answered, 0)],
-      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, label), h("strong", {}, String(n)))))),
+      ["Focus", days.some((d) => d.focus) && study.hours(days.reduce((n, d) => n + d.focus, 0))], ["Listening", days.some((d) => d.listened) && study.hours(days.reduce((n, d) => n + d.listened, 0))], ["Steps logged", days.some((d) => d.steps) && days.reduce((n, d) => n + d.steps, 0).toLocaleString()]].filter(([, n]) => n !== false).map(([label, n]) => h("div", { class: "row" }, h("span", { class: "grow" }, label), h("strong", {}, String(n)))))),
     week().text && list(check(week().text, week().done, (v) => setWeek(wk, { done: v }), "This week’s one action")),
     section("What went well this week?", field(week().wins ?? "", "What went well this week?", (v) => setWeek(wk, { wins: v }), { placeholder: "Two or three wins" })),
     section("What did you learn?", field(week().learned ?? "", "What did you learn?", (v) => setWeek(wk, { learned: v }), { placeholder: "Something to do more of, or less of" })),
@@ -876,7 +879,7 @@ function quiz({ ids, head, next, quit }) {
   const sound = (kind) => { if (journal.settings.effects) cue(kind); };
   const ask = () => {
     if (i >= queue.length) return next({ right, total: firsts - missed });
-    const { id, again } = queue[i], item = study.build(id, journal, Math.random, hasFrench());
+    const { id, again } = queue[i], item = study.build(id, journal, Math.random, speaks);
     if (!item) { missed++; i++; return ask(); }
     const mark = (ok) => {
       const { answered, correct } = day();
@@ -888,7 +891,7 @@ function quiz({ ids, head, next, quit }) {
     const forward = main(i === queue.length - 1 ? "Finish" : "Next", () => { i++; ask(); });
     const feedback = h("div", { class: "feedback", role: "status" });
     const settle = (ok, text) => {
-      if (item.say) sayFrench(item.say);
+      if (item.say) speak(item.say, item.lang);
       forward.textContent = i === queue.length - 1 ? "Finish" : "Next";
       feedback.replaceChildren(h("div", { class: `card ${ok ? "good" : "bad"}` }, h("h2", {}, ok ? "That’s right" : "Not quite"), text && h("p", {}, text)), forward);
       forward.focus({ preventScroll: true });
@@ -909,10 +912,10 @@ function quiz({ ids, head, next, quit }) {
       }));
     const bar = h("progress", { max: String(queue.length), value: String(i), "aria-label": `Question ${i + 1} of ${queue.length}` });
     show(`quiz q${i}`, { sky: head ? SKIES.learn : "" }, head, head ? bar : h("div", { class: "between" }, bar, button("Stop", quit)),
-      h("p", { class: "small" }, again ? `One more try: ${item.from}` : item.from), h("h1", { lang: item.say === item.prompt ? "fr" : undefined }, item.prompt),
-      (item.heard || item.say === item.prompt) && h("button", { type: "button", class: "second", onclick: () => sayFrench(item.say) }, icon("sound"), "Play it"),
+      h("p", { class: "small" }, again ? `One more try: ${item.from}` : item.from), h("h1", { lang: item.say === item.prompt ? item.lang : undefined }, item.prompt),
+      (item.heard || item.say === item.prompt) && h("button", { type: "button", class: "second", onclick: () => speak(item.say, item.lang) }, icon("sound"), "Play it"),
       options, feedback, head && leave());
-    if (item.heard) sayFrench(item.say);
+    if (item.heard) speak(item.say, item.lang);
   };
   if (ids.length) ask(); else next({ right: 0, total: 0 });
 }
@@ -939,7 +942,7 @@ function tiles(item, judge) {
 }
 
 function resultScreen({ right, total }, unit) {
-  const perfect = total > 0 && right === total, left = study.nextUnits(journal)[0];
+  const perfect = total > 0 && right === total, todo = study.nextUnits(journal), left = todo.find((u) => lastSubject.units.includes(u)) ?? todo[0];
   if (journal.settings.effects) cue("done");
   show("result", { sky: "day" }, h("div", { class: "orb rise", "aria-hidden": "true" }),
     h("h1", {}, perfect ? "All right first time" : `${right} of ${total} right first time`),
@@ -950,7 +953,12 @@ function resultScreen({ right, total }, unit) {
 }
 
 const practise = (ids, unit) => quiz({ ids, quit: goBack, next: (score) => {
-  if (unit) { journal.learn.done[unit.id] = todayKey(); save(); if (unit.words) did("french"); }
+  if (unit) {
+    journal.learn.done[unit.id] = todayKey();
+    takeUp(lastSubject);
+    save();
+    if (unit.lang === "fr") did("french");
+  }
   resultScreen(score, unit);
 } });
 
@@ -973,16 +981,101 @@ function learnScreen() {
       link("My cards", journal.learn.decks.length ? `${journal.learn.decks.reduce((n, d) => n + d.cards.length, 0)} cards` : "Revise anything from class", decksScreen, "cards"))));
 }
 
+const figure = (value, label) => h("div", {}, h("dd", {}, String(value)), h("dt", {}, label));
+
+/** Starting a subject you hadn't chosen adds it to your daily five. */
+function takeUp(subject) {
+  if (journal.learn.subjects.includes(subject.id)) return;
+  journal.learn.subjects.push(subject.id);
+  say(`${subject.title} now comes up in your daily five. You can turn it off in Settings.`);
+}
+
+/** A language, learned in two steps: the words people use most, then lots of listening you can mostly follow. */
+function languageScreen(subject) {
+  lastSubject = subject;
+  const known = study.wordsKnown(journal, subject), heard = Object.values(journal.days).reduce((n, d) => n + (d.listened ?? 0), 0), log = day();
+  const units = (wanted) => subject.units.filter((u) => Boolean(u.top) === wanted).map(unitRow), phrases = units(false);
+  const next = subject.units.find((u) => u.top && !journal.learn.done[u.id]), search = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${subject.title} comprehensible input beginner`)}`;
+  show("subject", {}, back(), h("h1", {}, subject.title),
+    h("dl", { class: "figures three" }, figure(known, "of 100 words"), figure(subject.stories.filter((x) => journal.learn.done[x.id]).length, `of ${subject.stories.length} stories`), figure(heard, "min in total")),
+    next && main(`Learn ${next.title.toLowerCase()}`, () => lessonScreen(next)),
+    explained(HELP.words, list(units(true))),
+    explained(HELP.listening, list(subject.stories.map((x, i) => h("button", { type: "button", class: "row", onclick: () => storyScreen(x, subject) },
+      h("span", { class: journal.learn.done[x.id] ? "badge" : "badge empty", "aria-hidden": "true" }, journal.learn.done[x.id] ? icon("check") : String(i + 1)), h("span", { class: "grow" }, h("span", { lang: subject.lang }, x.title), h("span", { class: "sub" }, x.about)), icon("next"))))),
+    section("Watch something easy", h("p", {}, "Pick videos made for beginners, where pictures and gestures help you follow along."),
+      h("a", { class: "second", href: search, target: "_blank", rel: "noopener" }, "Find videos on YouTube"),
+      h("p", {}, log.listened ? `${log.listened} minutes logged today. Add more:` : "Then add the time you listened:"),
+      list(h("div", { class: "row actions" }, [5, 10, 20, 30].map((n) => button(`${n} min`, () => { setDay({ listened: Math.min(1440, day().listened + n) }); say(`${n} minutes added.`); const y = scrollY; languageScreen(subject); scrollTo(0, y); }, { class: "quiet" }))))),
+    phrases.length > 0 && section("Everyday phrases", list(phrases)),
+    h("p", { class: "small" }, "Word order comes from ", h("a", { href: "https://github.com/hermitdave/FrequencyWords", target: "_blank", rel: "noopener" }, "FrequencyWords"), " (film and TV subtitles, CC BY-SA 4.0)."));
+}
+
+/** Listen first, check the meaning second, then see whether you got the gist. */
+function storyScreen(story, subject, { next, quit } = {}) {
+  lastSubject = subject;
+  const began = Date.now(), voice = speaks(subject.lang), rows = story.lines.map(([line, meaning], i) => h("button", { type: "button", class: "row", "aria-expanded": "false", onclick: () => { stop(); rows[i].setAttribute("aria-expanded", "true"); mark(i); speak(line, subject.lang); } },
+    h("span", { class: "grow" }, h("span", { lang: subject.lang }, line), h("span", { class: "sub" }, meaning))));
+  let turn = 0, at = 0, playing = false, left = story.questions.length;
+  const mark = (i) => rows.forEach((x, j) => x.classList.toggle("now", i === j));
+  const play = main("Listen to the story", () => { if (playing) stop(); else { playing = true; play.textContent = "Pause"; line(); } });
+  const stop = () => { turn++; playing = false; hush(); play.textContent = at ? "Carry on" : "Listen to the story"; };
+  const line = () => {
+    const mine = ++turn;
+    mark(at);
+    rows[at].scrollIntoView({ block: "nearest" });
+    speak(story.lines[at][0], subject.lang, { rate: 0.75, done: () => {
+      if (mine !== turn) return;
+      if (++at < rows.length) { line(); return; }
+      at = 0;
+      mark(-1);
+      playing = false;
+      play.textContent = "Listen again";
+    } });
+  };
+  const end = h("div", { class: "feedback", role: "status" });
+  const finish = () => {
+    setDay({ listened: Math.min(1440, day().listened + Math.min(10, Math.max(1, Math.round((Date.now() - began) / 60000)))) });
+    journal.learn.done[story.id] = todayKey();
+    takeUp(subject);
+    save();
+    did("story");
+    if (journal.settings.effects) cue("done");
+    end.replaceChildren(h("div", { class: "card good" }, h("h2", {}, "Story finished"), h("p", {}, "Play it again tomorrow. You’ll catch more each time.")), main("Done", next ?? goBack));
+    end.scrollIntoView({ block: "nearest" });
+  };
+  const ask = ([question, ...choices]) => {
+    const options = h("div", { class: "options" }, study.shuffle(choices).map((o) => h("button", { type: "button", class: "option", "data-answer": o, onclick: (e) => {
+      for (const b of options.children) { b.disabled = true; if (b.dataset.answer === choices[0]) b.classList.add("right"); }
+      if (o !== choices[0]) e.currentTarget.classList.add("wrong");
+      if (journal.settings.effects) cue(o === choices[0] ? "right" : "wrong");
+      if (--left === 0) finish();
+    } }, o)));
+    return h("div", { class: "ask" }, h("h3", {}, question), options);
+  };
+  const text = h("div", { class: "list glass story" }, rows);
+  show("story-page", {}, next ? button("Stop", quit, { class: "quiet" }) : back(), h("h1", { lang: subject.lang }, story.title), h("p", {}, story.about),
+    voice ? play : h("p", { class: "small" }, noVoice(subject)),
+    h("p", { class: "small" }, "Listen once without checking. Then tap a line to hear it and see what it means."),
+    text, button("Show all the English", (e) => { const on = text.classList.toggle("open"); e.currentTarget.textContent = on ? "Hide the English" : "Show all the English"; }, { class: "second" }),
+    section("What happened?", story.questions.map(ask)), end);
+  cleanup = () => { turn++; hush(); };
+}
+
+const noVoice = (subject) => `No ${subject.title} voice was found on this device, so you can’t hear it yet. On iPhone, look for Spoken Content in Settings > Accessibility to add one.`;
+
+const unitRow = (u) => {
+  const s = Math.round(study.strength(journal, u) * 100), done = journal.learn.done[u.id];
+  return h("button", { type: "button", class: "row", onclick: () => lessonScreen(u) },
+    h("span", { class: done ? "badge" : "badge empty" }, done && icon("check")),
+    h("span", { class: "grow" }, u.title, h("progress", { max: "100", value: String(s), "aria-label": `${s}% secure` })), icon("next"));
+};
+
 function subjectScreen(subject) {
+  if (subject.lang) { languageScreen(subject); return; }
   lastSubject = subject;
   show("subject", {}, back(), h("h1", {}, subject.title),
     h("p", {}, "Each lesson is about five minutes. The bar fills as you remember it over several weeks."),
-    list(subject.units.map((u) => {
-      const s = Math.round(study.strength(journal, u) * 100), done = journal.learn.done[u.id];
-      return h("button", { type: "button", class: "row", onclick: () => lessonScreen(u) },
-        h("span", { class: done ? "badge" : "badge empty" }, done && icon("check")),
-        h("span", { class: "grow" }, u.title, h("progress", { max: "100", value: String(s), "aria-label": `${s}% secure` })), icon("next"));
-    })));
+    list(subject.units.map(unitRow)));
 }
 
 function lessonScreen(unit) {
@@ -990,9 +1083,9 @@ function lessonScreen(unit) {
   lastSubject = subject;
   show("lesson", {}, back(), h("h1", {}, unit.title),
     h("ol", { class: "teach" }, unit.teach.map((t, i) => h("li", { class: "card" }, h("span", { class: "badge" }, String(i + 1)), h("p", {}, t)))),
-    unit.words && section("Tap to hear", list(unit.words.map(([fr, en]) => h("button", { type: "button", class: "row", onclick: () => sayFrench(fr) },
-      h("span", { class: "grow" }, h("span", { lang: "fr" }, fr), h("span", { class: "sub" }, en)), icon("sound"))))),
-    unit.words && !hasFrench() && h("p", { class: "small" }, "No French voice was found on this device, so listening questions are off. On iPhone, look for Spoken Content in Settings > Accessibility to add one."),
+    unit.words && section("Tap to hear", list(unit.words.map(([word, meaning, example, sense]) => h("button", { type: "button", class: "row", onclick: () => speak(example ? `${word}. ${example}` : word, unit.lang) },
+      h("span", { class: "grow" }, h("span", { lang: unit.lang }, word), h("span", { class: "sub" }, meaning), example && h("span", { class: "sub example" }, h("i", { lang: unit.lang }, example), ` ${sense}`)), icon("sound"))))),
+    unit.lang && !speaks(unit.lang) && h("p", { class: "small" }, noVoice(subject)),
     main("Practise", () => practise(study.lessonItems(unit), unit)));
 }
 
@@ -1242,7 +1335,6 @@ function progressScreen(shown) {
   const s = core.stats(journal, now()), today = todayKey(), current = core.fromKey(today);
   const month = shown ?? new Date(current.getFullYear(), current.getMonth(), 1);
   const move = (by) => progressScreen(new Date(month.getFullYear(), month.getMonth() + by, 1));
-  const figure = (value, label) => h("div", {}, h("dd", {}, String(value)), h("dt", {}, label));
 
   const calendar = h("div", { class: "calendar" },
     core.recentDays(7, new Date(2027, 0, 10, 12), 0).map(({ date }) => h("span", { class: "head", "aria-hidden": "true" }, date.toLocaleDateString(undefined, { weekday: "narrow" }))),
@@ -1286,7 +1378,7 @@ function learningProgress() {
   const row = (label, value, open) => h("button", { type: "button", class: "row", onclick: open }, h("span", { class: "grow" }, label), h("span", {}, value), icon("next"));
   return explained(HELP.learned, list(
     answered > 0 && row("Questions answered", `${answered}, ${Math.round(sum("correct") / answered * 100)}% right`, learnScreen),
-    row("Lessons finished", `${Object.keys(journal.learn.done).length} of ${study.UNITS.length}`, learnScreen), row("Lessons that have stuck", String(secure), learnScreen),
+    row("Lessons finished", `${study.UNITS.filter((u) => journal.learn.done[u.id]).length} of ${study.UNITS.length}`, learnScreen), row("Lessons that have stuck", String(secure), learnScreen),
     focus > 0 && row("Focus time", study.hours(focus), focusScreen),
     screens.length > 0 && row("Average screen time", study.hours(Math.round(screens.reduce((a, b) => a + b, 0) / screens.length)), screenTimeScreen),
     walked.length > 0 && row("Average steps", Math.round(walked.reduce((a, b) => a + b, 0) / walked.length).toLocaleString(), () => shortcutScreen(SHORTCUTS.find((x) => x.id === "steps")))));

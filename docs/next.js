@@ -1,6 +1,6 @@
 // Joins the parts of the app up: what to do next, and what is left today. No DOM, so it can be tested.
 import { dayKey, dayStart, emptyDay, nextKey, weekKey } from "./core.js";
-import { due } from "./study.js";
+import { due, nextStory } from "./study.js";
 import { chosen } from "./routine.js";
 
 /** Late afternoon hands over to the evening at 6, until the next day starts. */
@@ -26,6 +26,8 @@ export function nextUp(j, now) {
   if (waiting) return step("review", waiting === 1 ? "1 question to review" : `${waiting} questions to review`, "Two minutes, before you forget them");
   if ([0, 6].includes(dayStart(now, start).getDay()) && !week?.wins) return step("weekly", "Look back on your week", "Then choose next week’s one action");
   if (loops) return step("loops", loops === 1 ? "1 open loop" : `${loops} open loops`, "Give one a next step, or let it go");
+  const next = d.listened ? null : nextStory(j);
+  if (next) return step("story", next.story.title, `A two-minute story in ${next.subject.title}`);
   return step("clear", "Nothing left to do", "Enjoy the rest of your day");
 }
 
@@ -41,5 +43,5 @@ export function daySoFar(j, now) {
   const d = { ...emptyDay(), ...j.days[dayKey(now, j.settings.startMinute)] }, plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
   const routine = chosen(j.routine).filter((a) => d.routine.includes(a.id)).length, habits = j.habits.filter((x) => d.habits.includes(x.id)).length;
   return [d.done && "Morning session", routine && plural(routine, "routine step"), habits && plural(habits, "habit"), d.focus && `${d.focus} min of focus`,
-    d.answered && plural(d.answered, "question"), d.steps && `${d.steps.toLocaleString()} steps`].filter(Boolean);
+    d.answered && plural(d.answered, "question"), d.listened && `${d.listened} min of listening`, d.steps && `${d.steps.toLocaleString()} steps`].filter(Boolean);
 }

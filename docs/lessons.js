@@ -2,11 +2,22 @@
 // Pitched at about Year 9 to 10 in Australia. Legal Studies uses Victorian and federal law.
 import { MATHS } from "./maths.js";
 import { FRENCH } from "./french.js";
+import { FRENCH_WORDS, FRENCH_STORIES, SPANISH_WORDS, SPANISH_STORIES } from "./languages.js";
 
 const unit = (id, title, teach, questions) => ({ id, title, teach, questions });
 
+/** The most-used words, ten at a time. */
+const wordUnits = (id, groups, teach) => groups.map((words, i) => ({ id: `${id}-${i + 1}`, title: `Words ${i * 10 + 1} to ${i * 10 + 10}`, top: true, words,
+  teach: teach[i] ?? ["Tap each word to hear it, then say it out loud.", "Look at the example too. Words stick better in a sentence.", "Don’t aim for perfect. You’ll meet these again in every story."] }));
+const language = (lang, units) => units.map((u) => ({ ...u, lang }));
+
 export const SUBJECTS = [
-  { id: "french", title: "French", about: "Everyday phrases, read aloud", units: FRENCH },
+  { id: "french", title: "French", about: "Most-used words, stories and phrases", lang: "fr", stories: FRENCH_STORIES, units: language("fr", [...wordUnits("fw", FRENCH_WORDS, [
+    ["These are the words people use most, so you’ll hear them in almost every sentence.", "Many change with the word after them: “le” for masculine, “la” for feminine.", "Don’t worry about grammar yet. Learn the sound and the meaning."]]), ...FRENCH]) },
+  { id: "spanish", title: "Spanish", about: "Most-used words and stories", lang: "es", stories: SPANISH_STORIES, units: language("es", wordUnits("sw", SPANISH_WORDS, [
+    ["These are the words people use most, so you’ll hear them in almost every sentence.", "Spanish is said the way it’s written. Once you know the sounds, you can read anything aloud.", "Don’t worry about grammar yet. Learn the sound and the meaning."],
+    ["Questions start with an upside-down mark: “¿qué?”.", "An accent can change the meaning: “si” is “if”, and “sí” is “yes”.", "Spanish often leaves out “I” and “you”, because the verb already shows it."],
+    null, ["“Es” is for what something is. “Está” is for where it is or how it feels.", "So “es mi hermano” is “he is my brother”, but “está en casa” is “he is at home”.", "Tap each word to hear it, then say it out loud."]])) },
   { id: "maths", title: "Maths", about: "New numbers every time", units: MATHS },
   { id: "science", title: "Science", about: "Biology, chemistry and physics", units: [
     unit("s-cells", "Cells and DNA", ["Cells are the building blocks of living things. The nucleus holds DNA, and mitochondria release energy from food.", "DNA is a long molecule packed into chromosomes. A gene is a section of DNA that carries instructions, often for making a protein.", "Humans usually have 46 chromosomes in 23 pairs: one of each pair from each parent."], [

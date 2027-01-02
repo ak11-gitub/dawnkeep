@@ -16,7 +16,7 @@ export function shuffle(list, random = Math.random) {
 }
 
 /** Turns an id into something to show, or null if its lesson or card no longer exists. */
-export function build(id, journal, random = Math.random, audio = false) {
+export function build(id, journal, random = Math.random, heard = () => false) {
   if (id.startsWith("deck:")) {
     const [, deckID, cardId] = id.split(":"), deck = journal.learn.decks.find((d) => d.id === deckID), card = deck?.cards.find((c) => c.id === cardId);
     return card ? { id, from: deck.name, prompt: card.front, answer: card.back } : null;
@@ -24,7 +24,7 @@ export function build(id, journal, random = Math.random, audio = false) {
   const unit = UNITS.find((u) => id === u.id || id.startsWith(`${u.id}-`));
   if (!unit) return null;
   if (unit.make) { const { q, a, wrong, why } = unit.make(random); return { id, from: unit.title, prompt: q, answer: a, options: shuffle([a, ...wrong], random), why }; }
-  if (unit.words) return phrase(id, unit, random, audio);
+  if (unit.words) return phrase(id, unit, random, heard(unit.lang));
   const row = unit.questions[Number(id.slice(unit.id.length + 1))];
   if (!row) return null;
   const [prompt, answer, ...rest] = row;
@@ -38,10 +38,10 @@ export const words = (text) => text.split(" ").map((w) => w.replace(/[?!,.]/g, "
 function phrase(id, unit, random, audio) {
   const at = Number(id.slice(unit.id.length + 1)), row = unit.words[at];
   if (!row) return null;
-  const [fr, en] = row, others = shuffle(unit.words.filter((_, i) => i !== at), random), long = words(fr).length >= 3;
+  const [fr, en, example, meaning] = row, others = shuffle(unit.words.filter((_, i) => i !== at), random), long = !example && words(fr).length >= 3;
   const kinds = ["read", "recall", ...(audio ? ["listen"] : []), ...(long ? ["build", "build"] : [])], kind = kinds[Math.floor(random() * kinds.length)];
-  const base = { id, from: unit.title, say: fr, why: `${fr} = ${en}` };
-  if (kind === "build") return { ...base, prompt: `Say it in French: ${en}`, answer: words(fr).join(" "), tiles: shuffle([...words(fr), ...words(others[0][0]).slice(0, 2)], random) };
+  const base = { id, from: unit.title, lang: unit.lang, say: fr, why: example ? `${fr} = ${en}. ${example} (${meaning})` : `${fr} = ${en}` };
+  if (kind === "build") return { ...base, prompt: `Say it in ${unit.subject.title}: ${en}`, answer: words(fr).join(" "), tiles: shuffle([...words(fr), ...words(others[0][0]).slice(0, 2)], random) };
   const pick = (n) => others.slice(0, 3).map((o) => o[n]);
   if (kind === "recall") return { ...base, prompt: `How do you say “${en}”?`, answer: fr, options: shuffle([fr, ...pick(0)], random) };
   return { ...base, prompt: kind === "listen" ? "What do you hear?" : fr, heard: kind === "listen", answer: en, options: shuffle([en, ...pick(1)], random) };
@@ -54,6 +54,15 @@ export function grade(item, right, now, startMinute) {
   due.setDate(due.getDate() + GAPS[box]);
   return { box, due: dayKey(due, 0) };
 }
+
+/** The next story you haven’t finished, from the languages you’re learning. */
+export function nextStory(journal) {
+  const open = SUBJECTS.filter((s) => s.stories && journal.learn.subjects.includes(s.id)).map((s) => [s, s.stories.find((x) => !journal.learn.done[x.id])]).filter(([, x]) => x);
+  return open[0] ? { subject: open[0][0], story: open[0][1] } : null;
+}
+
+/** Words answered right at least twice, out of the most-used 100. */
+export const wordsKnown = (journal, subject) => subject.units.filter((u) => u.top).flatMap(itemsIn).filter((id) => journal.learn.items[id]?.box >= 2).length;
 
 const live = (journal, id) => {
   if (id.startsWith("deck:")) return build(id, journal) !== null;

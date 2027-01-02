@@ -12,6 +12,7 @@ export const ACTIVITIES = [
   act("wash", "Reset", "Wash and get dressed", 10, ["Set out your clothes the night before.", "Leave your phone in another room."]),
   act("breakfast", "Body", "Breakfast without a screen", 10, ["Sit down for it, even if it’s small.", "Eat with someone if you can."]),
   act("breathe", "Mind", "Slow breathing", 2, ["Follow the circle: in for 4, out for 6."], { go: "breathe" }),
+  act("story", "Mind", "Listen to a short story", 3, ["A story in the language you’re learning. Aim for the gist, not every word."], { go: "story" }),
   act("french", "Mind", "Five minutes of French", 5, ["Your next lesson, or a review if you’re up to date."], { go: "french" }),
   act("read", "Mind", "Read two pages", 5, ["A paper book works best. Keep it where you’ll see it."]),
   act("write", "Mind", "Clear your head", 3, ["Write down whatever is on your mind.", "You can sort it out later under Open loops."], { go: "loops" }),

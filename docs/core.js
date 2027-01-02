@@ -36,10 +36,10 @@ export const SOUNDS = [["none", "Silence"], ["rain", "Rain"], ["waves", "Waves"]
 
 /** What you watch while you breathe. */
 export const SCENES = [["sun", "Sun"], ["ripples", "Ripples"], ["tide", "Tide"], ["stars", "Stars"]];
-export const SUBJECT_IDS = ["french", "maths", "science", "english", "legal", "skills"];
+export const SUBJECT_IDS = ["french", "spanish", "maths", "science", "english", "legal", "skills"];
 
 export const emptyDay = () => ({ gratitude: "", mood: 0, good: "", reflection: "", priority: "", priorityDone: false, habits: [], seconds: 0, done: false,
-  answered: 0, correct: 0, focus: 0, screen: 0, steps: 0, routine: [] });
+  answered: 0, correct: 0, focus: 0, screen: 0, listened: 0, steps: 0, routine: [] });
 
 export const emptyJournal = () => ({
   version: 3,
@@ -53,7 +53,7 @@ export const emptyJournal = () => ({
   routine: [...STARTER],
   loops: [],
   notes: [],
-  learn: { subjects: [...SUBJECT_IDS], items: {}, done: {}, decks: [] },
+  learn: { subjects: SUBJECT_IDS.filter((id) => id !== "spanish"), items: {}, done: {}, decks: [] },
   days: {},
   weeks: {},
   lastBackup: "",
@@ -238,7 +238,7 @@ export function restore(value) {
       priority: text(d.priority), priorityDone: d.priorityDone === true,
       habits: (Array.isArray(d.habits) ? d.habits : []).filter((h) => typeof h === "string"),
       seconds: int(d.seconds, 0, 86400, 0), done: d.done === true,
-      answered: int(d.answered, 0, 99999, 0), correct: int(d.correct, 0, 99999, 0), focus: int(d.focus, 0, 1440, 0), screen: int(d.screen, 0, 1440, 0), steps: int(d.steps, 0, 200000, 0),
+      answered: int(d.answered, 0, 99999, 0), correct: int(d.correct, 0, 99999, 0), focus: int(d.focus, 0, 1440, 0), screen: int(d.screen, 0, 1440, 0), listened: int(d.listened, 0, 1440, 0), steps: int(d.steps, 0, 200000, 0),
       routine: (Array.isArray(d.routine) ? d.routine : []).filter((x) => typeof x === "string"),
     }])),
     weeks: Object.fromEntries(dated(value.weeks).map(([k, w]) => [k, { text: text(w.text), done: w.done === true, wins: text(w.wins), learned: text(w.learned) }])),

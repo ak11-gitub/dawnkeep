@@ -248,6 +248,17 @@ main.quiz h1 { font-size: 27px; letter-spacing: -.015em; margin-bottom: 8px; }
 #tabs [aria-current] { color: var(--accent); }
 #tabs button:focus-visible { border-radius: 29px; outline-offset: -3px; }
 
+/* languages */
+.figures.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sub.example { margin-top: 4px; }
+.example i { color: var(--ink); }
+.story .row { align-items: flex-start; font-size: 18px; }
+.story:not(.open) [aria-expanded="false"] .sub { display: none; }
+.story button.row .sub, button.row .example { -webkit-line-clamp: none; }
+.story .now { background: var(--card); box-shadow: inset 4px 0 0 var(--accent); }
+.ask { display: grid; gap: 10px; margin-bottom: 20px; }
+.ask h3 { font-size: 18px; }
+
 /* today: weather, quick tools */
 .weather { font-weight: 600; min-height: 32px; margin: 2px 0 -8px; }
 .weather .icon { width: 20px; height: 20px; }

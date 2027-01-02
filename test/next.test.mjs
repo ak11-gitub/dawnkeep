@@ -16,6 +16,8 @@ test("suggests the session, routine, priority, focus, then the smaller things", 
   assert.equal(nextUp(journal({ done: true }), at(13)).id, "priority", "the morning routine is not pushed after noon");
   assert.equal(nextUp(journal({ done: true, priority: "Essay" }), at(13)).title, "Essay");
   const j = journal({ done: true, priority: "Essay", priorityDone: true });
+  assert.equal(nextUp(j, at(13)).id, "story");
+  j.days[KEY].listened = 2;
   assert.equal(nextUp(j, at(13)).id, "clear");
   j.loops.push({ id: "a", text: "Car", state: "open", step: "" });
   assert.equal(nextUp(j, at(13)).id, "loops");
